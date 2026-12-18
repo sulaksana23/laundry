@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/format";
 import { isOrdersDatabaseEnabled } from "@/server/db/mode";
 import { getAuthSession } from "@/server/modules/auth/auth.session";
 import { isProActive } from "@/server/modules/license/license";
+import { FULL_FEATURES_ENABLED } from "@/lib/pro-features";
 import { getCurrentReportDateRange, getOwnerBranchReport, getReportData } from "@/server/modules/workspace/operations";
 import { hasPermission } from "@/server/modules/auth/permissions";
 
@@ -34,7 +35,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (session && !hasPermission(session.role, "reports:read")) redirect("/");
   const databaseEnabled = Boolean(session) && isOrdersDatabaseEnabled();
   const canExport = Boolean(session && hasPermission(session.role, "reports:export"));
-  const proActive = databaseEnabled ? await isProActive(session!.branchId) : false;
+  const proActive = FULL_FEATURES_ENABLED || (databaseEnabled ? await isProActive(session!.branchId) : false);
   const defaultRange = databaseEnabled ? await getCurrentReportDateRange(session!.branchId) : { from: "2026-11-01", to: "2026-11-04" };
   let from = validDate(params.from) ? params.from : defaultRange.from;
   let to = validDate(params.to) ? params.to : defaultRange.to;

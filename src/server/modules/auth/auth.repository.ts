@@ -185,7 +185,7 @@ export class AuthRepository {
       "ON CONFLICT DO NOTHING RETURNING user_id), audit AS (INSERT INTO laundry_audit_events " +
       "(id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
       "SELECT $4::uuid, $1, $2, 'staff.branch_access_added', 'staff', user_id::text, " +
-      "jsonb_build_object('branch_id', $1) FROM added RETURNING id) SELECT user_id FROM added",
+      "jsonb_build_object('branch_id', $1::text) FROM added RETURNING id) SELECT user_id FROM added",
       [branchId, actorId, email.trim().toLowerCase(), randomUUID()],
     );
     return resultRows(result).length > 0;
@@ -201,7 +201,7 @@ export class AuthRepository {
       "WHERE access.user_id = eligible.id AND access.branch_id = $1 RETURNING access.user_id), " +
       "audit AS (INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
       "SELECT $4::uuid, $1, $2, 'staff.branch_access_removed', 'staff', user_id::text, " +
-      "jsonb_build_object('branch_id', $1) FROM removed RETURNING id) SELECT user_id FROM removed",
+      "jsonb_build_object('branch_id', $1::text) FROM removed RETURNING id) SELECT user_id FROM removed",
       [branchId, actorId, userId, randomUUID()],
     );
     return resultRows(result).length > 0;

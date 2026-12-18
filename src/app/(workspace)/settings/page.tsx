@@ -13,7 +13,7 @@ import { getAuthSession } from "@/server/modules/auth/auth.session";
 import { AuthService } from "@/server/modules/auth/auth.service";
 import { getBranchProfile } from "@/server/modules/workspace/operations";
 import { getLicenseStatus } from "@/server/modules/license/license";
-import { INACTIVE_LICENSE } from "@/lib/pro-features";
+import { FULL_FEATURES_ENABLED, FULL_LICENSE, INACTIVE_LICENSE } from "@/lib/pro-features";
 import { activateLicense, addBranch, updateBranchProfile } from "./actions";
 import { ProActivationCard } from "./pro-activation-card";
 import { BackupCard } from "./backup-card";
@@ -27,7 +27,11 @@ export default async function SettingsPage() {
   if (session && session.role !== "owner") redirect("/");
   const databaseEnabled = Boolean(session) && isOrdersDatabaseEnabled();
   const profile = databaseEnabled ? await getBranchProfile(session!.branchId) : null;
-  const licenseStatus = databaseEnabled ? await getLicenseStatus(session!.branchId) : INACTIVE_LICENSE;
+  const licenseStatus = databaseEnabled
+    ? await getLicenseStatus(session!.branchId)
+    : FULL_FEATURES_ENABLED
+      ? FULL_LICENSE
+      : INACTIVE_LICENSE;
   const staff = databaseEnabled ? await new AuthService().listStaff(session!.branchId) : [];
 
   return (

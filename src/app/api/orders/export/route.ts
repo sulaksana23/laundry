@@ -66,7 +66,7 @@ export async function GET(request: Request) {
   const rows = Array.isArray(result) ? result as Array<Record<string, string | number>> : [];
   await getNeonSql().query(
     "INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
-    "VALUES ($1::uuid, $2, $3, 'orders.exported', 'order', 'branch', jsonb_build_object('search', $4, 'status', $5, 'due', $6, 'payment', $7, 'rows', $8::int))",
+    "VALUES ($1::uuid, $2, $3, 'orders.exported', 'order', 'branch', jsonb_build_object('search', $4::text, 'status', $5::text, 'due', $6::text, 'payment', $7::text, 'rows', $8::int))",
     [randomUUID(), session.branchId, session.userId, search || null, status, dueFilter, paymentFilter, rows.length],
   );
   const output = [

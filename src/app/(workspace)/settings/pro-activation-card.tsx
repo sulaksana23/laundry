@@ -5,7 +5,7 @@ import { BadgeCheck, Crown, ExternalLink, KeyRound, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatShortDate } from "@/lib/format";
-import { PRO_FEATURES, TRAKTEER_SUPPORT_URL, type LicenseStatusView } from "@/lib/pro-features";
+import { FULL_FEATURES_ENABLED, FULL_LICENSE, PRO_FEATURES, TRAKTEER_SUPPORT_URL, type LicenseStatusView } from "@/lib/pro-features";
 
 interface ProActivationCardProps {
   mode: "db" | "demo";
@@ -20,7 +20,7 @@ interface StoredDemoLicense {
 }
 
 export function ProActivationCard({ mode, initialStatus, activateAction }: ProActivationCardProps) {
-  const [status, setStatus] = useState<LicenseStatusView>(initialStatus);
+  const [status, setStatus] = useState<LicenseStatusView>(FULL_FEATURES_ENABLED ? FULL_LICENSE : initialStatus);
   const [licenseKey, setLicenseKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,21 +83,25 @@ export function ProActivationCard({ mode, initialStatus, activateAction }: ProAc
         <div className="flex items-start gap-3 rounded-lg border border-emerald-300/25 bg-emerald-300/5 p-3.5">
           <span className="rounded-lg bg-emerald-300/10 p-2 text-emerald-200"><BadgeCheck size={16} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-emerald-100">LaundryOS Pro aktif</p>
-            <p className="mt-0.5 text-[11px] leading-5 text-muted">
-              Atas nama <span className="font-medium text-foreground">{status.holderName}</span>
-              {status.holderEmail ? ` · ${status.holderEmail}` : ""} ·{" "}
-              {status.expiresAt ? `berlaku sampai ${formatShortDate(status.expiresAt)}` : "berlaku selamanya"}
-            </p>
+            <p className="text-xs font-semibold text-emerald-100">{FULL_FEATURES_ENABLED ? "Edisi Full — semua fitur terbuka" : "LaundryOS Pro aktif"}</p>
+            {FULL_FEATURES_ENABLED ? (
+              <p className="mt-0.5 text-[11px] leading-5 text-muted">Seluruh fitur lanjutan aktif permanen tanpa kode aktivasi. Tidak perlu memperbarui dukungan.</p>
+            ) : (
+              <p className="mt-0.5 text-[11px] leading-5 text-muted">
+                Atas nama <span className="font-medium text-foreground">{status.holderName}</span>
+                {status.holderEmail ? ` · ${status.holderEmail}` : ""} ·{" "}
+                {status.expiresAt ? `berlaku sampai ${formatShortDate(status.expiresAt)}` : "berlaku selamanya"}
+              </p>
+            )}
           </div>
-          <span className="rounded-md bg-accent px-2 py-1 text-[10px] font-bold text-accent-foreground">PRO</span>
+          <span className="rounded-md bg-accent px-2 py-1 text-[10px] font-bold text-accent-foreground">{FULL_FEATURES_ENABLED ? "FULL" : "PRO"}</span>
         </div>
         <ul className="mt-3 space-y-1.5">
           {PRO_FEATURES.map((feature) => (
             <li key={feature.key} className="flex items-center gap-2 text-xs text-muted"><BadgeCheck size={13} className="shrink-0 text-emerald-300" /> {feature.label} — terbuka</li>
           ))}
         </ul>
-        {mode === "demo" && <p className="mt-2 text-[11px] text-muted">Mode demo: status Pro tersimpan di browser ini.</p>}
+        {mode === "demo" && !FULL_FEATURES_ENABLED && <p className="mt-2 text-[11px] text-muted">Mode demo: status Pro tersimpan di browser ini.</p>}
       </div>
     );
   }

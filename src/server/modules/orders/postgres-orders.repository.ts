@@ -129,10 +129,10 @@ export class PostgresOrdersRepository implements OrdersRepository {
         "INSERT INTO laundry_customers (id, branch_id, name, phone) " +
         "VALUES ($1::uuid, $2, $3, $4) " +
         "ON CONFLICT (branch_id, phone) DO UPDATE SET name = EXCLUDED.name, updated_at = now() " +
-        "RETURNING id" +
+        "RETURNING id, branch_id, name, phone" +
       "), inserted_order AS (" +
         "INSERT INTO laundry_orders (id, branch_id, customer_id, service_id, service_name_snapshot, weight_kg, quantity, unit, unit_price_snapshot, amount, paid_amount, status, due_at, express_fee, delivery_fee, discount_amount, internal_note) " +
-        "SELECT $5, $2, customer_upsert.id, service.id, service.name, CASE WHEN $10 = 'kg' THEN $6 ELSE 0 END, $6, $10, $11, $7, 0, 'received', $8::date, $15, $16, $17, $18 " +
+        "SELECT $5, $2, customer_upsert.id, service.id, service.name, CASE WHEN $10 = 'kg' THEN $6::numeric ELSE 0::numeric END, $6, $10, $11, $7, 0, 'received', $8::date, $15, $16, $17, $18 " +
         "FROM customer_upsert CROSS JOIN laundry_services service " +
         "WHERE service.branch_id = $2 AND service.name = $9 AND service.unit = $10 AND service.is_active = true " +
         "RETURNING *" +
@@ -145,7 +145,9 @@ export class PostgresOrdersRepository implements OrdersRepository {
         "jsonb_build_object('service', service_name_snapshot, 'quantity', quantity, 'unit', unit, 'unit_price', unit_price_snapshot, 'amount', amount, 'express_fee', express_fee, 'delivery_fee', delivery_fee, 'discount', discount_amount, 'status', status) FROM inserted_order RETURNING id" +
       ") " +
       "SELECT " + ORDER_COLUMNS +
-      " FROM inserted_order o JOIN laundry_customers c ON c.id = o.customer_id AND c.branch_id = o.branch_id",
+      // Baris pelanggan yang baru dibuat tidak terlihat oleh SELECT utama dalam
+      // snapshot yang sama, jadi nama/telepon diambil dari RETURNING CTE.
+      " FROM inserted_order o JOIN customer_upsert c ON c.id = o.customer_id AND c.branch_id = o.branch_id",
       [randomUUID(), input.branchId, input.customerName, input.customerPhone, id, input.quantity, input.amount, dueDate, input.serviceName, input.unit, input.unitPrice, historyId, input.actorId, randomUUID(), input.expressFee, input.deliveryFee, input.discountAmount, input.internalNote],
     );
     const row = (rows as OrderRow[])[0];
@@ -181,7 +183,7 @@ export class PostgresOrdersRepository implements OrdersRepository {
         "INSERT INTO laundry_inventory_movements (id, branch_id, item_id, movement_type, quantity_delta, cost_amount, order_id, note, actor_id) " +
         "SELECT gen_random_uuid(), updated.branch_id, updated.id, 'usage', -updated.required_quantity, " +
         "CASE WHEN updated.cost_basis_confirmed THEN round(updated.required_quantity * updated.unit_price)::bigint ELSE NULL END, $3, " +
-        "'Pemakaian otomatis · pesanan ' || $3 || ' · tahap ' || $1, $7 FROM updated_inventory " +
+        "'Pemakaian otomatis · pesanan ' || $3 || ' · tahap ' || $1, $7 FROM updated_inventory updated " +
         "RETURNING item_id, branch_id, quantity_delta" +
       "), inventory_audit AS (" +
         "INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +

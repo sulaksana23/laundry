@@ -81,7 +81,7 @@ export async function importOrdersFromCsv(branchId: string, actorId: string, csv
         "ON CONFLICT (branch_id, phone) DO UPDATE SET name = EXCLUDED.name, updated_at = now() RETURNING id" +
       "), inserted_order AS (" +
         "INSERT INTO laundry_orders (id, branch_id, customer_id, service_id, service_name_snapshot, weight_kg, quantity, unit, unit_price_snapshot, amount, paid_amount, status, due_at, express_fee, delivery_fee, discount_amount, internal_note) " +
-        "SELECT $5, $2, customer.id, service.id, service.name, CASE WHEN service.unit = 'kg' THEN $6 ELSE 0 END, $6, service.unit, service.price_per_unit, " +
+        "SELECT $5, $2, customer.id, service.id, service.name, CASE WHEN service.unit = 'kg' THEN $6::numeric ELSE 0::numeric END, $6, service.unit, service.price_per_unit, " +
         "(CASE WHEN service.unit = 'kg' THEN round($6::numeric * service.price_per_unit) ELSE $6::numeric * service.price_per_unit END + $10 + $11 - $12)::bigint, " +
         "0, 'received', $9::date, $10, $11, $12, $13 " +
         "FROM customer_upsert customer CROSS JOIN active_service service " +

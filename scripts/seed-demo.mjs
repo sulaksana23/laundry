@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { createLocalSql } from "./local-pg.mjs";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -7,7 +8,7 @@ if (!connectionString) {
 }
 
 const email = (process.env.LAUNDRY_DEMO_EMAIL || "demo@laundry.test").trim().toLowerCase();
-const sql = neon(connectionString);
+const sql = process.env.LAUNDRY_PG_LOCAL === "true" ? createLocalSql(connectionString) : neon(connectionString);
 
 try {
   const accounts = await sql.query(

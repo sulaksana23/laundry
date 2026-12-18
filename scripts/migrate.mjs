@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { neon } from "@neondatabase/serverless";
+import { createLocalSql } from "./local-pg.mjs";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -8,7 +9,8 @@ if (!connectionString) {
   process.exit(0);
 }
 
-const sql = neon(connectionString);
+// LAUNDRY_PG_LOCAL=true memakai node-postgres agar bisa migrasi ke PostgreSQL lokal.
+const sql = process.env.LAUNDRY_PG_LOCAL === "true" ? createLocalSql(connectionString) : neon(connectionString);
 await sql`CREATE TABLE IF NOT EXISTS laundry_schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`;
 
 const migrationDirectory = join(process.cwd(), "db", "migrations");

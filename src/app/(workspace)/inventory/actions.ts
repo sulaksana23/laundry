@@ -34,7 +34,7 @@ export async function createInventoryItem(formData: FormData) {
   }
   await getNeonSql().query(
     "WITH changed AS (INSERT INTO laundry_inventory_items (id, branch_id, name, category, unit, quantity, min_quantity, unit_price, cost_basis_confirmed) " +
-    "VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, ($6 > 0 AND $8 > 0)) ON CONFLICT (branch_id, name) DO UPDATE SET " +
+    "VALUES ($1::uuid, $2, $3, $4, $5, $6::numeric, $7::numeric, $8::bigint, ($6::numeric > 0 AND $8::bigint > 0)) ON CONFLICT (branch_id, name) DO UPDATE SET " +
     "category = EXCLUDED.category, unit = EXCLUDED.unit, quantity = laundry_inventory_items.quantity + EXCLUDED.quantity, " +
     "min_quantity = EXCLUDED.min_quantity, unit_price = CASE WHEN EXCLUDED.quantity > 0 AND EXCLUDED.unit_price > 0 " +
     "THEN CASE WHEN laundry_inventory_items.quantity = 0 THEN EXCLUDED.unit_price " +
@@ -43,10 +43,10 @@ export async function createInventoryItem(formData: FormData) {
     "cost_basis_confirmed = CASE WHEN EXCLUDED.quantity > 0 AND EXCLUDED.unit_price > 0 AND laundry_inventory_items.quantity = 0 THEN true ELSE laundry_inventory_items.cost_basis_confirmed END, " +
     "updated_at = now() RETURNING id), " +
     "movement AS (INSERT INTO laundry_inventory_movements (id, branch_id, item_id, movement_type, quantity_delta, cost_amount, note, actor_id) " +
-    "SELECT $9::uuid, $2, id, $13, $6, CASE WHEN $6 > 0 AND $8 > 0 THEN round($6 * $8)::bigint ELSE NULL END, $10, $11 FROM changed WHERE $6 <> 0 RETURNING id), " +
+    "SELECT $9::uuid, $2, id, $13, $6::numeric, CASE WHEN $6::numeric > 0 AND $8::bigint > 0 THEN round($6::numeric * $8::bigint)::bigint ELSE NULL END, $10, $11 FROM changed WHERE $6::numeric <> 0 RETURNING id), " +
     "audit AS (INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
     "SELECT $12::uuid, $2, $11, 'inventory.add_or_restock', 'inventory_item', id::text, " +
-    "jsonb_build_object('quantity_delta', $6, 'unit_cost', $8, 'note', $10) FROM changed RETURNING id) SELECT id FROM changed",
+    "jsonb_build_object('quantity_delta', $6::numeric, 'unit_cost', $8::numeric, 'note', $10::text) FROM changed RETURNING id) SELECT id FROM changed",
     [randomUUID(), session.branchId, name, category, unit, stock, minStock, price, randomUUID(), note, session.userId, randomUUID(), "purchase"],
   );
   revalidatePath("/inventory");
@@ -72,7 +72,7 @@ export async function adjustInventory(formData: FormData) {
     "SELECT $4::uuid, $3, id, $8, $1, CASE WHEN $8 = 'purchase' THEN round($1 * $9)::bigint WHEN $8 = 'usage' AND cost_basis_confirmed THEN round(abs($1) * unit_price)::bigint ELSE NULL END, $5, $6 FROM changed RETURNING id), " +
     "audit AS (INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
     "SELECT $7::uuid, $3, $6, 'inventory.adjusted', 'inventory_item', id::text, " +
-    "jsonb_build_object('quantity_delta', $1, 'quantity_after', quantity, 'unit_cost', $9, 'note', $5) FROM changed RETURNING id) " +
+    "jsonb_build_object('quantity_delta', $1::numeric, 'quantity_after', quantity, 'unit_cost', $9::numeric, 'note', $5::text) FROM changed RETURNING id) " +
     "SELECT id FROM changed",
     [delta, id, session.branchId, randomUUID(), note, session.userId, randomUUID(), movementType, unitCost],
   );

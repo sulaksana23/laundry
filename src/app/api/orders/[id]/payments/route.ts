@@ -39,7 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     "SELECT $1::uuid, $2, id, $4, $5, $6, now() FROM updated_order RETURNING id" +
     "), audit AS (" +
     "INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
-    "SELECT $7::uuid, $2, $6, 'payment.recorded', 'order', id, jsonb_build_object('amount', $4, 'method', $5) " +
+    "SELECT $7::uuid, $2, $6, 'payment.recorded', 'order', id, jsonb_build_object('amount', $4::numeric, 'method', $5::text) " +
     "FROM updated_order RETURNING id" +
     ") SELECT id, paid_amount, amount FROM updated_order",
     [paymentId, session.branchId, id, parsed.data.amount, parsed.data.method, session.userId, randomUUID()],

@@ -25,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     "history AS (INSERT INTO laundry_order_status_history (id, branch_id, order_id, previous_status, next_status, actor_id) " +
     "SELECT $3::uuid, $2, changed.id, target.status, 'cancelled', $4 FROM changed JOIN target USING (id) RETURNING order_id), " +
     "audit AS (INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
-    "SELECT $5::uuid, $2, $4, 'order.cancelled', 'order', id, jsonb_build_object('reason', $6, 'paid_amount', paid_amount) FROM changed RETURNING id) " +
+    "SELECT $5::uuid, $2, $4, 'order.cancelled', 'order', id, jsonb_build_object('reason', $6::text, 'paid_amount', paid_amount) FROM changed RETURNING id) " +
     "SELECT id, amount, paid_amount FROM changed",
     [id, session.branchId, randomUUID(), session.userId, randomUUID(), parsed.data.reason],
   );

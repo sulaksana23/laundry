@@ -3,7 +3,7 @@ import "server-only";
 import { createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { getNeonSql } from "@/server/db/neon";
-import { INACTIVE_LICENSE, type LicenseStatusView } from "@/lib/pro-features";
+import { FULL_FEATURES_ENABLED, FULL_LICENSE, INACTIVE_LICENSE, type LicenseStatusView } from "@/lib/pro-features";
 
 // Kunci publik Ed25519 untuk memverifikasi kode aktivasi LaundryOS Pro.
 // Kunci privat pasangannya TIDAK pernah masuk repositori; kode hanya dapat
@@ -80,6 +80,8 @@ export function verifyLicenseKey(rawKey: string): LicenseVerification {
 }
 
 export async function getLicenseStatus(branchId: string): Promise<LicenseStatusView> {
+  // Edisi Full: semua fitur Pro terbuka tanpa memeriksa kode aktivasi.
+  if (FULL_FEATURES_ENABLED) return FULL_LICENSE;
   const rows = (await getNeonSql().query(
     "SELECT license_key FROM laundry_licenses WHERE branch_id = $1 LIMIT 1",
     [branchId],
@@ -97,6 +99,7 @@ export async function getLicenseStatus(branchId: string): Promise<LicenseStatusV
 }
 
 export async function isProActive(branchId: string): Promise<boolean> {
+  if (FULL_FEATURES_ENABLED) return true;
   return (await getLicenseStatus(branchId)).active;
 }
 

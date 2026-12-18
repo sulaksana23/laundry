@@ -31,7 +31,7 @@
 - [x] Endpoint health check di `/api/health`.
 - [x] Impor massal pelanggan dan ekspor CSV seluruh hasil pencarian lintas halaman.
 - [x] Ekspor CSV pesanan lintas halaman mengikuti filter aktif.
-- [ ] Notifikasi pelanggan untuk status dan pesanan siap, menggunakan provider yang dipilih.
+- [x] Notifikasi pelanggan untuk status dan pesanan siap lewat tautan wa.me, dengan template pesan, riwayat pengiriman, penandaan terkirim/gagal, dan audit (tanpa provider berbayar).
 - [x] Filter periode laporan, ringkasan metode pembayaran, dan tutup kasir tunai.
 - [x] Pembatalan pesanan dengan alasan dan audit; refund sebagian/penuh melalui ledger serta pengurangan pemasukan bersih.
 - [x] Impor mutasi transfer/QRIS dari CSV, de-duplikasi file, usulan kecocokan yang tepat, dan konfirmasi/abaikan manual dengan audit.
@@ -55,7 +55,7 @@
 
 - [x] Ringkasan pesanan dan pendapatan per cabang pada dashboard pemilik.
 - [x] Pemilik dapat memberi atau mencabut akses staf kasir/operator ke cabang tambahan; perubahan tercatat di audit.
-- [ ] Pemindahan pesanan antar cabang bila proses usaha memerlukannya.
+- [x] Pemindahan pesanan antar cabang oleh pemilik: pesanan, pelanggan, pembayaran, refund, dan riwayat status ikut pindah beserta audit di kedua cabang.
 - [ ] Optimasi query, indeks, caching, dan retensi berdasarkan volume nyata.
 
 ## Pembaruan 5 November 2026
@@ -99,6 +99,23 @@
 - [x] Harga dihitung ulang dari katalog aktif cabang; file yang sama dicegah membuat pesanan ganda melalui sidik berkas per cabang.
 - [x] Setiap pesanan impor mendapat riwayat status dan audit yang sama dengan pesanan baru biasa.
 - [x] Impor memakai database dan migrasi yang sudah terhubung, tanpa provider atau layanan berbayar baru.
+
+## Pembaruan v1.0.0 — Edisi Full
+
+- [x] Seluruh fitur Pro (ekspor laporan CSV, tutup kasir harian, backup & restore) terbuka permanen tanpa kode aktivasi.
+- [x] Status edisi dikendalikan `NEXT_PUBLIC_FULL_FEATURES`; set `false` untuk kembali ke edisi gratis dengan kode aktivasi `LOS1.…`.
+- [x] Halaman Pengaturan menampilkan status "Edisi Full" beserta daftar fitur yang terbuka.
+- [x] `/api/health` melaporkan `version` dan `edition` (`full`/`standard`) untuk pemantauan deploy.
+- [x] Nomor versi aplikasi tampil di sidebar, footer, halaman Pengaturan, dan endpoint health.
+
+## Pembaruan v1.1.0 — Pemindahan pesanan & riwayat notifikasi
+
+- [x] Pemilik dapat memindahkan pesanan aktif ke cabang lain yang dapat diakses; layanan dengan nama dan satuan sama harus tersedia di cabang tujuan.
+- [x] Pelanggan tujuan dibuat atau digabung berdasarkan nomor telepon di cabang tujuan; pemakaian bahan yang sudah tercatat tetap di cabang asal.
+- [x] Semua pembayaran, refund, dan riwayat status pesanan ikut berpindah cabang; audit `order.transferred_out` dan `order.transferred_in` tercatat di masing-masing cabang.
+- [x] Staf dengan izin `orders:notify` dapat menyusun pesan siap diambil/perubahan status/bebas, membuka tautan WhatsApp, dan mencatat riwayat notifikasi (`queued`, `sent`, `failed`) dengan audit `order.notified`.
+- [x] Migrasi `017_order_transfer_notifications.sql` menambah tabel `laundry_order_transfers` dan `laundry_order_notifications` beserta indeksnya.
+- [x] Pengujian unit untuk template pesan, tautan WhatsApp, izin peran, pemindahan pesanan, dan riwayat notifikasi.
 
 ## Pekerjaan yang masih perlu keputusan atau verifikasi
 

@@ -1,10 +1,12 @@
 # LaundryOS
 
+**Versi 1.1.0 — Edisi Full** · semua fitur Pro aktif tanpa aktivasi.
+
 Sistem operasional laundry berbasis **Next.js App Router**, TypeScript, dan Tailwind CSS. UI memakai pola TypeUI yang ringkas, responsif, serta berfokus pada data dan alur kerja harian.
 
 ![Pratinjau fitur LaundryOS](./public/readme-feature-overview.svg)
 
-> **Status saat ini:** LaundryOS menyimpan transaksi dan data operasional per cabang di Neon. Fitur mencakup login/register, batas percobaan lintas instance melalui Neon, akses staf per cabang, pencarian global, filter pesanan lanjutan, peringatan operasional di dashboard, ledger persediaan dan resep otomatis, estimasi HPP bahan, rekonsiliasi mutasi transfer/QRIS berbasis CSV dan konfirmasi manual, dashboard 7/30/90 hari, laporan lintas cabang, serta backup/restore manual. Tidak ada Blob, Cron, gateway pembayaran, atau WhatsApp API berbayar. Deploy menjalankan migrasi database sebelum build.
+> **Status saat ini:** LaundryOS menyimpan transaksi dan data operasional per cabang di Neon/PostgreSQL. Fitur mencakup login/register, batas percobaan lintas instance, akses staf per cabang, pencarian global, filter pesanan lanjutan, peringatan operasional di dashboard, ledger persediaan dan resep otomatis, estimasi HPP bahan, rekonsiliasi mutasi transfer/QRIS berbasis CSV dan konfirmasi manual, pemindahan pesanan antar cabang beserta pembayaran/refund/riwayatnya, riwayat notifikasi pelanggan via WhatsApp (tautan wa.me + status terkirim/gagal), dashboard 7/30/90 hari, laporan lintas cabang, serta backup/restore manual. Tidak ada Blob, Cron, gateway pembayaran, atau WhatsApp API berbayar. Deploy menjalankan migrasi database sebelum build.
 
 ## Cakupan fitur lengkap
 
@@ -59,13 +61,15 @@ Flowchart tersedia sebagai berkas **[draw.io](docs/flowcharts/laundryos-flowchar
 
 ![Arsitektur sistem](docs/flowcharts/arsitektur-sistem.svg)
 
-## LaundryOS Pro
+## LaundryOS Pro & Edisi Full
 
-Fitur inti LaundryOS (pesanan, pelanggan, layanan, persediaan, keuangan dasar, dan lacak pesanan publik) **gratis dan terbuka (MIT)**. Fitur lanjutan dikunci sebagai **LaundryOS Pro** bagi pendukung Bali Tech Solution:
+Fitur inti LaundryOS (pesanan, pelanggan, layanan, persediaan, keuangan dasar, dan lacak pesanan publik) **gratis dan terbuka (MIT)**. Fitur lanjutan tersedia sebagai **LaundryOS Pro**:
 
 - **Ekspor laporan CSV**, **Tutup kasir harian**, dan **Backup & restore data** (daftar ini dapat berubah).
 
-Cara mengaktifkan:
+**Build ini berjalan sebagai Edisi Full**: seluruh fitur Pro aktif permanen tanpa kode aktivasi (`NEXT_PUBLIC_FULL_FEATURES` default `true`). Untuk kembali ke edisi gratis + aktivasi kode, set `NEXT_PUBLIC_FULL_FEATURES="false"` lalu aktifkan Pro dengan kode `LOS1.…`.
+
+Cara mengaktifkan Pro (hanya bila Edisi Full dimatikan):
 
 1. Dukung melalui [Trakteer](https://trakteer.id/bali_techsolution/support).
 2. Anda menerima **kode aktivasi** (ditandatangani secara kriptografis, tidak dapat dipalsukan).
@@ -94,16 +98,39 @@ Persyaratan: Node.js **22** (lihat `.nvmrc`) dan npm.
 
 ```bash
 npm install
+cp .env.example .env.local   # isi DATABASE_URL, AUTH_SECRET, dan LAUNDRY_PG_LOCAL
+npm run db:migrate           # buat skema di database
 npm run dev
 ```
 
-Buka `http://localhost:3000`.
+Buka `http://localhost:3000`, lalu daftarkan akun lewat `/register`.
+
+### PostgreSQL lokal dengan Docker
+
+```bash
+docker run -d --name laundry-postgres -p 5435:5432 \
+  -e POSTGRES_USER=laundry -e POSTGRES_PASSWORD=laundrydev -e POSTGRES_DB=laundry \
+  postgres:16-alpine
+```
+
+Isi `.env.local`:
+
+```dotenv
+DATABASE_URL="postgresql://laundry:laundrydev@localhost:5435/laundry?sslmode=disable"
+LAUNDRY_PG_LOCAL="true"
+LAUNDRY_DATABASE_MODE="true"
+AUTH_SECRET="<minimal 32 karakter acak>"
+NEXT_PUBLIC_FULL_FEATURES="true"
+```
+
+`LAUNDRY_PG_LOCAL=true` membuat aplikasi memakai driver `node-postgres` dengan API yang sama seperti driver Neon (tagged template, `.query()`, `.transaction()`), sehingga `npm run db:migrate`, `npm run db:seed:demo`, dan seluruh modul operasional berjalan di PostgreSQL biasa.
 
 Perintah yang tersedia:
 
 ```bash
 npm run lint
 npm run typecheck
+npm test
 npm run build
 ```
 

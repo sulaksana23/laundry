@@ -28,6 +28,13 @@ export class OrdersService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  async find(id: string, branchId: string) {
+    if (!id || !branchId) throw new Error("Pesanan dan cabang wajib tersedia.");
+    const order = await this.orders.findById(id, branchId);
+    if (!order) throw new OrderNotFoundError();
+    return order;
+  }
+
   list(query: OrderListQuery): Promise<OrderListResult> {
     if (!query.branchId) throw new Error("Branch context wajib tersedia.");
     if (query.customerId && !isUuid(query.customerId)) throw new Error("ID pelanggan tidak valid.");

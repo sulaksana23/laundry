@@ -13,7 +13,7 @@ import { isOrdersDatabaseEnabled } from "@/server/db/mode";
 import { getAuthSession } from "@/server/modules/auth/auth.session";
 import { getCashClosingOverview, getFinanceSummary, listExpenses, listRecentPayments, type ExpenseItem } from "@/server/modules/workspace/operations";
 import { getLicenseStatus } from "@/server/modules/license/license";
-import { INACTIVE_LICENSE } from "@/lib/pro-features";
+import { FULL_FEATURES_ENABLED, FULL_LICENSE, INACTIVE_LICENSE } from "@/lib/pro-features";
 import { createExpense, saveCashClosing } from "./actions";
 import { CashClosingCard, type CashClosingView } from "./cash-closing";
 import { ReconciliationPanel } from "./reconciliation-panel";
@@ -43,7 +43,11 @@ export default async function FinancePage({ searchParams }: { searchParams?: Pro
     id: order.id, orderId: order.id, customerName: order.customerName, amount: order.paidAmount, method: "cash", date: order.receivedAt,
   }));
   const closingOverview = databaseEnabled ? await getCashClosingOverview(session!.branchId) : null;
-  const licenseStatus = databaseEnabled ? await getLicenseStatus(session!.branchId) : INACTIVE_LICENSE;
+  const licenseStatus = databaseEnabled
+    ? await getLicenseStatus(session!.branchId)
+    : FULL_FEATURES_ENABLED
+      ? FULL_LICENSE
+      : INACTIVE_LICENSE;
   const reconciliationRows = databaseEnabled ? await listReconciliationRows(session!.branchId) : [];
   const toClosingView = (item: { date: string; expectedAmount: number; countedAmount: number; note: string | null }): CashClosingView => ({
     date: item.date, expectedAmount: item.expectedAmount, countedAmount: item.countedAmount, note: item.note,

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Download, FileWarning, Loader2, Lock, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatShortDate } from "@/lib/format";
+import { FULL_FEATURES_ENABLED } from "@/lib/pro-features";
 import {
   BACKUP_TABLE_KEYS,
   BACKUP_TABLE_LABELS,
@@ -25,7 +26,7 @@ const anchorButtonClass =
 export function BackupCard({ mode, initialProActive }: { mode: "db" | "demo"; initialProActive: boolean }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [proActive, setProActive] = useState(initialProActive);
+  const [proActive, setProActive] = useState(initialProActive || FULL_FEATURES_ENABLED);
   const [candidate, setCandidate] = useState<BranchBackup | null>(null);
   const [fileName, setFileName] = useState("");
   const [confirmed, setConfirmed] = useState(false);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ban, CreditCard, Download, History, MessageCircle, Plus, Printer, RotateCcw, Search, Upload, X } from "lucide-react";
+import { ArrowLeftRight, Ban, Check, CreditCard, Download, History, MessageCircle, Plus, Printer, RotateCcw, Search, Send, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
@@ -14,22 +14,11 @@ import { createOrderSchema, orderStatusLabels, orderStatuses, type CreateOrderIn
 import { formatCurrency, formatShortDate } from "@/lib/format";
 import { csvCell } from "@/lib/csv";
 import { analyzeOrderCsv, type OrderImportAnalysis, type OrderImportRowError } from "@/lib/order-import";
+import { buildNotificationMessage, NOTIFICATION_KIND_LABELS, whatsappLink, type NotificationKind } from "@/lib/order-notifications";
 
 type OrderServiceOption = { id: string; name: string; unit: OrderUnit; price: number };
 
 type OrderHistoryEntry = { id: string; previousStatus: string | null; nextStatus: string; changedAt: string };
-
-function whatsappUrl(order: LaundryOrder) {
-  const digits = order.customerPhone.replace(/\D/g, "");
-  if (digits.length < 9 || digits.length > 15) return null;
-  const international = digits.startsWith("62") ? digits : digits.startsWith("0") ? "62" + digits.slice(1) : digits;
-  const remaining = Math.max(0, order.amount - order.paidAmount);
-  const message =
-    `Halo ${order.customerName}, cucian Anda (pesanan ${order.id} · ${order.serviceName}) sudah selesai dan siap diambil. ` +
-    (remaining > 0 ? `Sisa pembayaran ${formatCurrency(remaining)}. ` : "Pembayaran sudah lunas. ") +
-    "Terima kasih sudah menggunakan layanan kami.";
-  return `https://wa.me/${international}?text=${encodeURIComponent(message)}`;
-}
 
 const storageKey = "laundryos:orders:v1";
 const filters = ["Semua", "Diterima", "Dicuci", "Dikeringkan", "Disetrika", "Siap diambil", "Selesai", "Dibatalkan"];
@@ -37,6 +26,9 @@ const orderPageSize = 25;
 type DueFilter = "" | "today" | "overdue";
 type PaymentFilter = "" | "unpaid" | "paid";
 type OrderImportResult = { totalRows: number; validRows: number; inserted: number; invalidRows: number; duplicateFile: boolean; errors: OrderImportRowError[] };
+type BranchOption = { id: string; name: string };
+type NotificationEntry = { id: string; kind: NotificationKind; status: "queued" | "sent" | "failed"; recipientPhone: string; message: string; createdAt: string; sentAt: string | null };
+type TransferResult = { destinationBranchName: string; movedPayments: number; movedRefunds: number; movedHistory: number };
 
 const orderCsvHeaders = ["nama", "no_hp", "layanan", "jumlah", "target_selesai", "biaya_express", "biaya_antar", "diskon", "catatan_internal"];
 
@@ -53,7 +45,7 @@ function normalizeStoredOrder(value: unknown): LaundryOrder | null {
   return null;
 }
 
-export function OrdersView({ initialOrders, initialTotal = initialOrders.length, initialQuery = "", initialStatus, initialDueFilter = "", initialPaymentFilter = "", todayLocal = "", customerId, databaseEnabled = false, availableServices, canCreate = true, canAdvance = true, canPay = true, canExport = true, canCancel = false, canViewFinance = true }: { initialOrders: LaundryOrder[]; initialTotal?: number; initialQuery?: string; initialStatus?: OrderStatus; initialDueFilter?: DueFilter; initialPaymentFilter?: PaymentFilter; todayLocal?: string; customerId?: string; databaseEnabled?: boolean; availableServices: OrderServiceOption[]; canCreate?: boolean; canAdvance?: boolean; canPay?: boolean; canExport?: boolean; canCancel?: boolean; canViewFinance?: boolean }) {
+export function OrdersView({ initialOrders, initialTotal = initialOrders.length, initialQuery = "", initialStatus, initialDueFilter = "", initialPaymentFilter = "", todayLocal = "", customerId, databaseEnabled = false, availableServices, canCreate = true, canAdvance = true, canPay = true, canExport = true, canCancel = false, canViewFinance = true, canNotify = false, canTransfer = false, branches = [], branchName = "" }: { initialOrders: LaundryOrder[]; initialTotal?: number; initialQuery?: string; initialStatus?: OrderStatus; initialDueFilter?: DueFilter; initialPaymentFilter?: PaymentFilter; todayLocal?: string; customerId?: string; databaseEnabled?: boolean; availableServices: OrderServiceOption[]; canCreate?: boolean; canAdvance?: boolean; canPay?: boolean; canExport?: boolean; canCancel?: boolean; canViewFinance?: boolean; canNotify?: boolean; canTransfer?: boolean; branches?: BranchOption[]; branchName?: string }) {
   const router = useRouter();
   const [orders, setOrders] = useState(initialOrders);
   const [currentPage, setCurrentPage] = useState(1);
@@ -85,6 +77,20 @@ export function OrdersView({ initialOrders, initialTotal = initialOrders.length,
   const [historyEntries, setHistoryEntries] = useState<OrderHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [notifyOrder, setNotifyOrder] = useState<LaundryOrder | null>(null);
+  const [notifyKind, setNotifyKind] = useState<NotificationKind>("ready_for_pickup");
+  const [notifyMessage, setNotifyMessage] = useState("");
+  const [notifyEntries, setNotifyEntries] = useState<NotificationEntry[]>([]);
+  const [notifyLoading, setNotifyLoading] = useState(false);
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [notifyError, setNotifyError] = useState("");
+  const [transferOrder, setTransferOrder] = useState<LaundryOrder | null>(null);
+  const [transferTarget, setTransferTarget] = useState("");
+  const [transferNote, setTransferNote] = useState("");
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [transferError, setTransferError] = useState("");
+  const [transferDone, setTransferDone] = useState<TransferResult | null>(null);
+  const [notice, setNotice] = useState("");
 
   async function openHistory(order: LaundryOrder) {
     setHistoryOrder(order);
@@ -104,6 +110,115 @@ export function OrdersView({ initialOrders, initialTotal = initialOrders.length,
       setHistoryError("Tidak dapat memuat riwayat pesanan. Coba lagi.");
     } finally {
       setHistoryLoading(false);
+    }
+  }
+
+  async function openNotifications(order: LaundryOrder) {
+    const kind: NotificationKind = order.status === "ready" ? "ready_for_pickup" : "status_update";
+    setNotifyOrder(order);
+    setNotifyKind(kind);
+    setNotifyMessage(buildNotificationMessage(kind, order, branchName));
+    setNotifyEntries([]);
+    setNotifyError("");
+    setNotifyLoading(true);
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.id)}/notifications`, { credentials: "same-origin" });
+      const result = await response.json() as { notifications?: NotificationEntry[]; error?: string };
+      if (!response.ok || !Array.isArray(result.notifications)) {
+        setNotifyError(result.error ?? "Riwayat notifikasi gagal dimuat.");
+        return;
+      }
+      setNotifyEntries(result.notifications);
+    } catch {
+      setNotifyError("Tidak dapat memuat riwayat notifikasi.");
+    } finally {
+      setNotifyLoading(false);
+    }
+  }
+
+  function changeNotifyKind(kind: NotificationKind) {
+    setNotifyKind(kind);
+    if (!notifyOrder) return;
+    setNotifyMessage(kind === "custom" ? "" : buildNotificationMessage(kind, notifyOrder, branchName));
+  }
+
+  async function sendNotification() {
+    if (!notifyOrder || notifyBusy) return;
+    const message = notifyKind === "custom" ? notifyMessage.trim() : buildNotificationMessage(notifyKind, notifyOrder, branchName);
+    if (message.length < 3) { setNotifyError("Pesan minimal 3 karakter."); return; }
+    const link = whatsappLink(notifyOrder.customerPhone, message);
+    if (!link) { setNotifyError("Nomor HP pelanggan tidak valid untuk tautan WhatsApp."); return; }
+    setNotifyBusy(true);
+    setNotifyError("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(notifyOrder.id)}/notifications`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: notifyKind, message, markSent: false }),
+      });
+      const result = await response.json() as { notification?: NotificationEntry; error?: string };
+      if (!response.ok || !result.notification) {
+        setNotifyError(result.error ?? "Notifikasi gagal dicatat.");
+        return;
+      }
+      setNotifyEntries((current) => [result.notification!, ...current]);
+      window.open(link, "_blank", "noopener,noreferrer");
+    } catch {
+      setNotifyError("Tidak dapat menghubungi server. Coba lagi.");
+    } finally {
+      setNotifyBusy(false);
+    }
+  }
+
+  async function markNotification(entry: NotificationEntry, status: "sent" | "failed") {
+    if (!notifyOrder) return;
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(notifyOrder.id)}/notifications`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: entry.id, status }),
+      });
+      const result = await response.json() as { notification?: NotificationEntry; error?: string };
+      if (!response.ok || !result.notification) { setNotifyError(result.error ?? "Status notifikasi gagal diperbarui."); return; }
+      setNotifyEntries((current) => current.map((item) => item.id === entry.id ? result.notification! : item));
+    } catch {
+      setNotifyError("Tidak dapat menghubungi server. Coba lagi.");
+    }
+  }
+
+  function openTransfer(order: LaundryOrder) {
+    setTransferOrder(order);
+    setTransferTarget("");
+    setTransferNote("");
+    setTransferError("");
+    setTransferDone(null);
+  }
+
+  async function submitTransfer() {
+    if (!transferOrder || transferBusy) return;
+    if (!transferTarget) { setTransferError("Pilih cabang tujuan."); return; }
+    setTransferBusy(true);
+    setTransferError("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(transferOrder.id)}/transfer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toBranchId: transferTarget, note: transferNote }),
+      });
+      const result = await response.json() as { transfer?: TransferResult; error?: string };
+      if (!response.ok || !result.transfer) {
+        setTransferError(result.error ?? "Pesanan gagal dipindahkan.");
+        return;
+      }
+      setTransferDone(result.transfer);
+      setOrders((current) => current.filter((order) => order.id !== transferOrder.id));
+      setTotalOrders((current) => Math.max(0, current - 1));
+      setNotice(`Pesanan ${transferOrder.id} dipindahkan ke ${result.transfer.destinationBranchName}.`);
+      router.refresh();
+    } catch {
+      setTransferError("Tidak dapat menghubungi server. Coba lagi.");
+    } finally {
+      setTransferBusy(false);
     }
   }
 
@@ -541,12 +656,13 @@ export function OrdersView({ initialOrders, initialTotal = initialOrders.length,
       </div>
 
       {error && !dialogOpen && <p role="alert" className="mb-3 rounded-lg border border-danger/20 bg-danger/10 px-3 py-2 text-xs text-danger">{error}</p>}
+      {notice && !dialogOpen && <p role="status" className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/5 px-3 py-2 text-xs text-emerald-100"><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Tutup pemberitahuan" className="rounded p-0.5 text-muted hover:text-foreground"><X size={12} /></button></p>}
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-4 py-3"><div><p className="text-sm font-semibold">Daftar pesanan</p><p className="mt-0.5 text-[11px] text-muted">{loadingList ? "Memuat data pesanan…" : visibleOrders.length + " pesanan pada halaman ini"}</p></div><span className="text-[11px] text-muted">{databaseEnabled ? "Neon · Tersambung" : "Mode demo lokal"}</span></div>
         <div className="overflow-x-auto" aria-busy={loadingList}>
           <table className="w-full min-w-[880px] text-left text-xs">
             <thead><tr className="bg-surface-raised/50 text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-3 font-medium">Pesanan / pelanggan</th><th className="px-3 py-3 font-medium">Layanan</th><th className="px-3 py-3 font-medium">Berat</th><th className="px-3 py-3 font-medium">Jatuh tempo</th><th className="px-3 py-3 font-medium">Status</th>{canViewFinance && <th className="px-3 py-3 font-medium">Pembayaran</th>}{canViewFinance && <th className="px-4 py-3 text-right font-medium">Total</th>}<th className="w-40 px-4 py-3 text-right font-medium">Aksi</th></tr></thead>
-            <tbody>{visibleOrders.map((order) => <tr key={order.id} className="border-t border-border/70 transition hover:bg-surface-raised/50"><td className="px-4 py-3"><p className="font-semibold">{order.id}</p><p className="mt-1 text-[10px] text-muted">{order.customerName}{order.customerPhone ? " · " + order.customerPhone : ""}</p>{order.internalNote && <p title={"Catatan internal: " + order.internalNote} className="mt-1 max-w-52 truncate text-[10px] text-accent">Catatan internal: {order.internalNote}</p>}</td><td className="px-3 py-3 text-muted">{order.serviceName}</td><td className="px-3 py-3">{order.quantity} {order.unit}</td><td className="px-3 py-3 text-muted">{formatShortDate(order.dueAt)}</td><td className="px-3 py-3"><OrderStatusBadge status={order.status} /></td>{canViewFinance && <td className="px-3 py-3"><PaymentStatusBadge status={order.paymentStatus} /></td>}{canViewFinance && <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.amount)}</td>}<td className="px-4 py-3 text-right"><div className="flex flex-col items-end gap-1">{canViewFinance && <button type="button" aria-label={"Cetak nota pesanan " + order.id} title="Cetak nota" onClick={() => setReceiptOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent"><Printer size={12} /> Nota</button>}<button type="button" aria-label={"Riwayat status pesanan " + order.id} title="Riwayat status" onClick={() => openHistory(order)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent"><History size={12} /> Riwayat</button>{canViewFinance && order.status === "ready" && whatsappUrl(order) && <a href={whatsappUrl(order)!} target="_blank" rel="noopener noreferrer" aria-label={"Kabari pelanggan lewat WhatsApp untuk pesanan " + order.id} title="Kabari pelanggan lewat WhatsApp" className="inline-flex items-center gap-1 rounded-md border border-emerald-300/40 px-2 py-1 text-[10px] font-medium text-emerald-200 hover:bg-emerald-300/10"><MessageCircle size={12} /> WhatsApp</a>}{canCancel && databaseEnabled && order.status !== "completed" && order.status !== "cancelled" && <button disabled={pendingAction === order.id} onClick={() => void cancelOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-danger/30 px-2 py-1 text-[10px] font-medium text-danger hover:bg-danger/10 disabled:opacity-50"><Ban size={12} /> Batalkan</button>}{canCancel && databaseEnabled && order.status === "cancelled" && order.paidAmount > 0 && <button disabled={pendingAction === order.id} onClick={() => void refundOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-amber-300/30 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-300/10 disabled:opacity-50"><RotateCcw size={12} /> Refund</button>}{canPay && order.status !== "cancelled" && order.paymentStatus !== "paid" && <button onClick={() => { setPaymentOrder(order); setError(""); }} className="inline-flex items-center gap-1 rounded-md border border-accent/40 px-2 py-1 text-[10px] font-medium text-accent hover:bg-accent/10"><CreditCard size={12} /> Catat bayar</button>}{canAdvance && (order.status !== "completed" && order.status !== "cancelled" ? <button aria-busy={pendingAction === order.id} disabled={pendingAction === order.id} onClick={() => advanceOrder(order.id, order.status)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted transition hover:border-accent/50 hover:text-accent disabled:cursor-wait disabled:opacity-50">{pendingAction === order.id ? <><Spinner className="size-3" /> Menyimpan…</> : "Lanjut proses"}</button> : <span className="text-[10px] text-muted">{order.status === "cancelled" ? "Dibatalkan" : "Selesai"}</span>)}</div></td></tr>)}</tbody>
+            <tbody>{visibleOrders.map((order) => <tr key={order.id} className="border-t border-border/70 transition hover:bg-surface-raised/50"><td className="px-4 py-3"><p className="font-semibold">{order.id}</p><p className="mt-1 text-[10px] text-muted">{order.customerName}{order.customerPhone ? " · " + order.customerPhone : ""}</p>{order.internalNote && <p title={"Catatan internal: " + order.internalNote} className="mt-1 max-w-52 truncate text-[10px] text-accent">Catatan internal: {order.internalNote}</p>}</td><td className="px-3 py-3 text-muted">{order.serviceName}</td><td className="px-3 py-3">{order.quantity} {order.unit}</td><td className="px-3 py-3 text-muted">{formatShortDate(order.dueAt)}</td><td className="px-3 py-3"><OrderStatusBadge status={order.status} /></td>{canViewFinance && <td className="px-3 py-3"><PaymentStatusBadge status={order.paymentStatus} /></td>}{canViewFinance && <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.amount)}</td>}<td className="px-4 py-3 text-right"><div className="flex flex-col items-end gap-1">{canViewFinance && <button type="button" aria-label={"Cetak nota pesanan " + order.id} title="Cetak nota" onClick={() => setReceiptOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent"><Printer size={12} /> Nota</button>}<button type="button" aria-label={"Riwayat status pesanan " + order.id} title="Riwayat status" onClick={() => openHistory(order)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent"><History size={12} /> Riwayat</button>{canNotify && <button type="button" aria-label={"Kabari pelanggan untuk pesanan " + order.id} title="Kabari pelanggan lewat WhatsApp" onClick={() => void openNotifications(order)} className="inline-flex items-center gap-1 rounded-md border border-emerald-300/40 px-2 py-1 text-[10px] font-medium text-emerald-200 hover:bg-emerald-300/10"><MessageCircle size={12} /> Kabari</button>}{canTransfer && databaseEnabled && order.status !== "completed" && order.status !== "cancelled" && <button type="button" aria-label={"Pindahkan pesanan " + order.id + " ke cabang lain"} title="Pindah cabang" onClick={() => openTransfer(order)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent"><ArrowLeftRight size={12} /> Pindah</button>}{canCancel && databaseEnabled && order.status !== "completed" && order.status !== "cancelled" && <button disabled={pendingAction === order.id} onClick={() => void cancelOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-danger/30 px-2 py-1 text-[10px] font-medium text-danger hover:bg-danger/10 disabled:opacity-50"><Ban size={12} /> Batalkan</button>}{canCancel && databaseEnabled && order.status === "cancelled" && order.paidAmount > 0 && <button disabled={pendingAction === order.id} onClick={() => void refundOrder(order)} className="inline-flex items-center gap-1 rounded-md border border-amber-300/30 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-300/10 disabled:opacity-50"><RotateCcw size={12} /> Refund</button>}{canPay && order.status !== "cancelled" && order.paymentStatus !== "paid" && <button onClick={() => { setPaymentOrder(order); setError(""); }} className="inline-flex items-center gap-1 rounded-md border border-accent/40 px-2 py-1 text-[10px] font-medium text-accent hover:bg-accent/10"><CreditCard size={12} /> Catat bayar</button>}{canAdvance && (order.status !== "completed" && order.status !== "cancelled" ? <button aria-busy={pendingAction === order.id} disabled={pendingAction === order.id} onClick={() => advanceOrder(order.id, order.status)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium text-muted transition hover:border-accent/50 hover:text-accent disabled:cursor-wait disabled:opacity-50">{pendingAction === order.id ? <><Spinner className="size-3" /> Menyimpan…</> : "Lanjut proses"}</button> : <span className="text-[10px] text-muted">{order.status === "cancelled" ? "Dibatalkan" : "Selesai"}</span>)}</div></td></tr>)}</tbody>
           </table>
           {visibleOrders.length === 0 && <div className="p-12 text-center"><p className="text-sm font-medium">Pesanan tidak ditemukan</p><p className="mt-1 text-xs text-muted">Ubah kata kunci atau filter status.</p></div>}
         </div>
@@ -643,6 +759,84 @@ export function OrdersView({ initialOrders, initialTotal = initialOrders.length,
             <div className="flex justify-end gap-2 border-t border-border pt-4"><Button type="button" onClick={() => setDialogOpen(false)}>Batal</Button><Button type="submit" variant="primary" isLoading={pendingAction === "create"} loadingText="Menyimpan…">Simpan pesanan</Button></div>
           </form>
         </div>
+      </div>}
+      {notifyOrder && <div className="animate-overlay-enter fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <button type="button" aria-label="Tutup dialog notifikasi" className="absolute inset-0 bg-black/65" onClick={() => { if (!notifyBusy) setNotifyOrder(null); }} />
+        <section role="dialog" aria-modal="true" aria-labelledby="notify-title" className="animate-dialog-enter relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl">
+          <header className="mb-4 flex items-start justify-between gap-3">
+            <div><p className="text-[10px] font-semibold uppercase tracking-widest text-accent">Notifikasi pelanggan</p><h2 id="notify-title" className="mt-1 text-lg font-semibold">Kabari pelanggan</h2><p className="mt-1 text-xs text-muted">{notifyOrder.id} · {notifyOrder.customerName} · {notifyOrder.customerPhone}</p></div>
+            <button type="button" onClick={() => { if (!notifyBusy) setNotifyOrder(null); }} aria-label="Tutup dialog" className="rounded-md p-1.5 text-muted hover:bg-surface-hover"><X size={16} /></button>
+          </header>
+          <div className="space-y-3">
+            <label className="block text-xs font-medium">Jenis pesan
+              <Select value={notifyKind} onChange={(event) => changeNotifyKind(event.target.value as NotificationKind)} className="mt-1.5">
+                {(Object.keys(NOTIFICATION_KIND_LABELS) as NotificationKind[]).map((kind) => <option key={kind} value={kind}>{NOTIFICATION_KIND_LABELS[kind]}</option>)}
+              </Select>
+            </label>
+            <label className="block text-xs font-medium">Isi pesan
+              <textarea value={notifyMessage} onChange={(event) => setNotifyMessage(event.target.value)} rows={5} maxLength={1000} placeholder={notifyKind === "custom" ? "Tulis pesan untuk pelanggan…" : ""} className="mt-1.5 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20" />
+            </label>
+            <p className="text-[11px] leading-5 text-muted">Pesan dibuka di WhatsApp lewat tautan wa.me. Setelah benar-benar terkirim, tandai di riwayat bawah agar tercatat.</p>
+            {notifyError && <p role="alert" className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2 text-xs text-danger">{notifyError}</p>}
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+              <Button type="button" onClick={() => setNotifyOrder(null)} disabled={notifyBusy}>Tutup</Button>
+              <Button type="button" variant="primary" onClick={() => void sendNotification()} isLoading={notifyBusy} loadingText="Menyiapkan…"><Send size={14} /> Buka WhatsApp &amp; catat</Button>
+            </div>
+            <div className="border-t border-border pt-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Riwayat notifikasi</p>
+              {notifyLoading ? <p className="mt-2 flex items-center gap-2 text-xs text-muted"><Spinner className="size-3.5" /> Memuat…</p>
+                : notifyEntries.length === 0 ? <p className="mt-2 text-xs text-muted">Belum ada pesan yang dicatat untuk pesanan ini.</p>
+                : <ul className="mt-2 space-y-2">{notifyEntries.map((entry) => <li key={entry.id} className="rounded-lg border border-border bg-surface-raised/40 p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium">{NOTIFICATION_KIND_LABELS[entry.kind] ?? entry.kind}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${entry.status === "sent" ? "bg-emerald-300/10 text-emerald-200" : entry.status === "failed" ? "bg-rose-300/10 text-rose-200" : "bg-amber-300/10 text-amber-200"}`}>{entry.status === "sent" ? "Terkirim" : entry.status === "failed" ? "Gagal" : "Belum dikonfirmasi"}</span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-muted">{entry.message}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-muted">
+                      <span>{formatShortDate(entry.sentAt ?? entry.createdAt)}</span>
+                      {entry.status === "queued" && <><button type="button" onClick={() => void markNotification(entry, "sent")} className="rounded border border-emerald-300/30 px-1.5 py-0.5 font-medium text-emerald-200 hover:bg-emerald-300/10"><Check size={10} /> Tandai terkirim</button><button type="button" onClick={() => void markNotification(entry, "failed")} className="rounded border border-border px-1.5 py-0.5 font-medium hover:text-foreground">Gagal</button></>}
+                    </div>
+                  </li>)}</ul>}
+            </div>
+          </div>
+        </section>
+      </div>}
+      {transferOrder && <div className="animate-overlay-enter fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <button type="button" aria-label="Tutup dialog pemindahan" className="absolute inset-0 bg-black/65" onClick={() => { if (!transferBusy) setTransferOrder(null); }} />
+        <section role="dialog" aria-modal="true" aria-labelledby="transfer-title" className="animate-dialog-enter relative z-10 w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl">
+          <header className="mb-4 flex items-start justify-between gap-3">
+            <div><p className="text-[10px] font-semibold uppercase tracking-widest text-accent">Pindah cabang</p><h2 id="transfer-title" className="mt-1 text-lg font-semibold">{transferOrder.id}</h2><p className="mt-1 text-xs text-muted">{transferOrder.customerName} · {transferOrder.serviceName}</p></div>
+            <button type="button" onClick={() => { if (!transferBusy) setTransferOrder(null); }} aria-label="Tutup dialog" className="rounded-md p-1.5 text-muted hover:bg-surface-hover"><X size={16} /></button>
+          </header>
+          {transferDone ? (
+            <div role="status" className="space-y-3">
+              <p className="rounded-lg border border-emerald-300/25 bg-emerald-300/5 px-3 py-2.5 text-xs leading-5 text-emerald-100">Pesanan dipindahkan ke <strong>{transferDone.destinationBranchName}</strong>. Pembayaran: {transferDone.movedPayments} · Refund: {transferDone.movedRefunds} · Riwayat status: {transferDone.movedHistory}.</p>
+              <div className="flex justify-end"><Button type="button" variant="primary" onClick={() => setTransferOrder(null)}>Selesai</Button></div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="rounded-lg border border-border bg-surface-raised/40 px-3 py-2 text-[11px] leading-5 text-muted">Pesanan, pembayaran, refund, dan riwayat status ikut pindah ke cabang tujuan. Pemakaian bahan yang sudah tercatat tetap di cabang asal.</p>
+              {branches.length === 0 ? <p className="text-xs text-muted">Anda hanya punya akses ke satu cabang, jadi belum ada tujuan pemindahan.</p> : (
+                <>
+                  <label className="block text-xs font-medium">Cabang tujuan
+                    <Select value={transferTarget} onChange={(event) => setTransferTarget(event.target.value)} className="mt-1.5">
+                      <option value="">Pilih cabang</option>
+                      {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                    </Select>
+                  </label>
+                  <label className="block text-xs font-medium">Catatan <span className="font-normal text-muted">(opsional)</span>
+                    <Input value={transferNote} onChange={(event) => setTransferNote(event.target.value)} maxLength={200} placeholder="Contoh: pelanggan pindah domisili" className="mt-1.5" />
+                  </label>
+                </>
+              )}
+              {transferError && <p role="alert" className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2 text-xs text-danger">{transferError}</p>}
+              <div className="flex justify-end gap-2 border-t border-border pt-3">
+                <Button type="button" onClick={() => setTransferOrder(null)} disabled={transferBusy}>Batal</Button>
+                <Button type="button" variant="primary" onClick={() => void submitTransfer()} isLoading={transferBusy} loadingText="Memindahkan…" disabled={branches.length === 0 || !transferTarget}>Pindahkan pesanan</Button>
+              </div>
+            </div>
+          )}
+        </section>
       </div>}
       {receiptOrder && (
         <div id="laundry-receipt" role="dialog" aria-modal="true" aria-labelledby="receipt-title" className="animate-overlay-enter fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/70 p-4">

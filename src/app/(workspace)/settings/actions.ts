@@ -56,7 +56,7 @@ export async function addBranch(formData: FormData) {
     ") AS seed(id, name, price, description, duration) RETURNING id), " +
     "access AS (INSERT INTO laundry_user_branch_access (user_id, branch_id) SELECT $4::uuid, id FROM branch RETURNING branch_id), " +
     "audit AS (INSERT INTO laundry_audit_events (id, branch_id, actor_id, action, entity_type, entity_id, metadata) " +
-    "SELECT $5::uuid, branch_id, $6, 'branch.created', 'branch', branch_id, jsonb_build_object('name', $2) FROM access RETURNING id) SELECT branch_id FROM access",
+    "SELECT $5::uuid, branch_id, $6, 'branch.created', 'branch', branch_id, jsonb_build_object('name', $2::text) FROM access RETURNING id) SELECT branch_id FROM access",
     [id, name, timezone, session.userId, randomUUID(), session.userId, randomUUID(), randomUUID(), randomUUID(), randomUUID()],
   );
   revalidatePath("/");

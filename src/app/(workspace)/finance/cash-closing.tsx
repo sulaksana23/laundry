@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency, formatShortDate } from "@/lib/format";
+import { FULL_FEATURES_ENABLED } from "@/lib/pro-features";
 
 export interface CashClosingView {
   date: string;
@@ -39,7 +40,7 @@ function differenceBadge(difference: number) {
 }
 
 export function CashClosingCard({ mode, locked = false, today, cashIn, cashOut, expected, todayClosing, history, saveAction }: CashClosingCardProps) {
-  const [demoPro, setDemoPro] = useState<boolean | null>(null);
+  const [demoPro, setDemoPro] = useState<boolean | null>(FULL_FEATURES_ENABLED ? true : null);
   const [demoStore, setDemoStore] = useState<DemoStore>({});
   const [counted, setCounted] = useState(() => (todayClosing ? String(todayClosing.countedAmount) : ""));
   const [note, setNote] = useState(() => todayClosing?.note ?? "");
@@ -55,9 +56,9 @@ export function CashClosingCard({ mode, locked = false, today, cashIn, cashOut, 
           const todayIso = new Date().toISOString().slice(0, 10);
           setDemoPro(Boolean(stored.payload && (!stored.payload.expiresAt || stored.payload.expiresAt >= todayIso)));
         } else {
-          setDemoPro(false);
+          setDemoPro(FULL_FEATURES_ENABLED);
         }
-      } catch { setDemoPro(false); }
+      } catch { setDemoPro(FULL_FEATURES_ENABLED); }
       try {
         const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
         if (!raw) return;

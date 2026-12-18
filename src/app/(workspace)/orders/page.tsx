@@ -6,6 +6,7 @@ import { OrdersView } from "@/features/orders/components/orders-view";
 import { mockOrders, serviceCatalog } from "@/features/orders/data/mock-orders";
 import { isOrdersDatabaseEnabled } from "@/server/db/mode";
 import { getAuthSession, isAuthConfigured } from "@/server/modules/auth/auth.session";
+import { AuthRepository } from "@/server/modules/auth/auth.repository";
 import { getOrdersService } from "@/server/modules/orders/orders.runtime";
 import { getOrderSummary } from "@/server/modules/workspace/operations";
 import { getServicesService } from "@/server/modules/services/services.runtime";
@@ -41,6 +42,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         getOrderSummary(session.branchId),
       ])
     : [null, null, null];
+  const accessibleBranches = session ? await new AuthRepository().listAccessibleBranches(session.userId) : [];
+  const transferTargets = accessibleBranches
+    .filter((branch) => branch.id !== session?.branchId)
+    .map((branch) => ({ id: branch.id, name: branch.name }));
   const orders = ordersResult?.items ?? mockOrders;
   const safeOrders = session ? orders.map((order) => redactOrderForRole(order, session.role)) : orders;
   const availableServices = (servicesResult ?? serviceCatalog).filter((service) => service.isActive).map(({ id, name, unit, price }) => ({ id, name, unit: unit as OrderUnit, price }));
@@ -61,7 +66,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <Card className="p-3.5"><p className="text-[11px] text-muted">Siap diambil</p><p className="mt-1 text-xl font-semibold">{summary.ready}</p></Card>
         {(!session || hasPermission(session.role, "finance:read")) && <Card className="p-3.5"><p className="text-[11px] text-muted">Belum lunas</p><p className="mt-1 text-xl font-semibold">{summary.unpaid}</p></Card>}
       </div>
-      <OrdersView key={[customerId ?? "all", initialQuery, initialStatus ?? "", initialDueFilter ?? "", initialPaymentFilter ?? ""].join("|")} initialOrders={safeOrders} initialTotal={ordersResult?.total ?? orders.length} initialQuery={initialQuery} initialStatus={initialStatus} initialDueFilter={initialDueFilter} initialPaymentFilter={initialPaymentFilter} todayLocal={todayKey} customerId={customerId} databaseEnabled={databaseEnabled} availableServices={availableServices} canCreate={session ? hasPermission(session.role, "orders:create") : true} canAdvance={session ? hasPermission(session.role, "orders:advance") : true} canPay={session ? hasPermission(session.role, "payments:record") : true} canExport={session ? hasPermission(session.role, "orders:export") : true} canCancel={session?.role === "owner"} canViewFinance={session ? hasPermission(session.role, "finance:read") : true} />
+      <OrdersView key={[customerId ?? "all", initialQuery, initialStatus ?? "", initialDueFilter ?? "", initialPaymentFilter ?? ""].join("|")} initialOrders={safeOrders} initialTotal={ordersResult?.total ?? orders.length} initialQuery={initialQuery} initialStatus={initialStatus} initialDueFilter={initialDueFilter} initialPaymentFilter={initialPaymentFilter} todayLocal={todayKey} customerId={customerId} databaseEnabled={databaseEnabled} availableServices={availableServices} canCreate={session ? hasPermission(session.role, "orders:create") : true} canAdvance={session ? hasPermission(session.role, "orders:advance") : true} canPay={session ? hasPermission(session.role, "payments:record") : true} canExport={session ? hasPermission(session.role, "orders:export") : true} canCancel={session?.role === "owner"} canViewFinance={session ? hasPermission(session.role, "finance:read") : true} canNotify={Boolean(session && databaseEnabled && hasPermission(session.role, "orders:notify"))} canTransfer={Boolean(session && databaseEnabled && hasPermission(session.role, "orders:transfer"))} branches={transferTargets} branchName={session?.branchName ?? ""} />
     </>
   );
 }
