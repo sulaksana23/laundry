@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" role="img" aria-label="Cakupan Fitur LaundryOS">
+<rect width="980" height="430" fill="#ffffff"/>
+<text x="24" y="36" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700" fill="#1e293b">Cakupan Fitur LaundryOS</text>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<rect x="24" y="64" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="174.0" y="110.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Pesanan</text>
+<text x="174.0" y="128.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">buat · filter · status · bayar · batal · refund</text>
+<rect x="340" y="64" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="490.0" y="110.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Pelanggan</text>
+<text x="490.0" y="128.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">dedup nomor · riwayat · impor/ekspor CSV</text>
+<rect x="656" y="64" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="806.0" y="110.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Layanan</text>
+<text x="806.0" y="128.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">katalog harga · snapshot nota</text>
+<rect x="24" y="182" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="174.0" y="228.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Persediaan</text>
+<text x="174.0" y="246.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">ledger mutasi · resep otomatis · HPP</text>
+<rect x="340" y="182" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="490.0" y="228.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Keuangan</text>
+<text x="490.0" y="246.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">pengeluaran · tutup kasir · rekonsiliasi</text>
+<rect x="656" y="182" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="806.0" y="228.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Transfer cabang</text>
+<text x="806.0" y="246.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">pesanan + pembayaran + riwayat</text>
+<rect x="24" y="300" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="174.0" y="346.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Laporan</text>
+<text x="174.0" y="364.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">rentang ≤366 hari · perbandingan periode</text>
+<rect x="340" y="300" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="490.0" y="346.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Audit &amp; backup</text>
+<text x="490.0" y="364.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">jejak aksi · ekspor/pulihkan JSON</text>
+<rect x="656" y="300" width="300" height="100" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="806.0" y="346.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Lisensi Pro</text>
+<text x="806.0" y="364.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">verifikasi Ed25519 kode LOS1</text>
+</svg>

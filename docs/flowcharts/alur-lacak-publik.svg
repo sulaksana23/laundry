@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="620" viewBox="0 0 780 620" role="img" aria-label="Alur Lacak Pesanan Publik (/lacak)">
+<rect width="780" height="620" fill="#ffffff"/>
+<text x="24" y="36" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700" fill="#1e293b">Alur Lacak Pesanan Publik (/lacak)</text>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+<rect x="170" y="64" width="260" height="40" rx="20" fill="#ecfccb" stroke="#65a30d" stroke-width="1.5"/>
+<text x="300.0" y="88.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Pelanggan membuka /lacak</text>
+<line x1="300" y1="104" x2="300" y2="128" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="170" y="130" width="260" height="54" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="300.0" y="153.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Isi kode pesanan</text>
+<text x="300.0" y="171.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">sesuai struk</text>
+<line x1="300" y1="184" x2="300" y2="208" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="170" y="210" width="260" height="54" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="300.0" y="233.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Server memverifikasi kecocokan</text>
+<text x="300.0" y="251.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">tanpa login</text>
+<line x1="300" y1="264" x2="300" y2="292" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#ah)"/>
+<polygon points="300,292.0 395.0,330 300,368.0 205.0,330" fill="#fefce8" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="300" y="326" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#1e293b">Kode</text>
+<text x="300" y="342" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#1e293b">cocok?</text>
+<line x1="300" y1="368" x2="300" y2="396" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="300.0" y="376.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#1e293b">Ya</text>
+<rect x="170" y="398" width="260" height="54" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="300.0" y="421.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Tampilkan status &amp; estimasi</text>
+<text x="300.0" y="439.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">siap diambil / selesai</text>
+<line x1="205" y1="330" x2="120" y2="330" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="160" y="322" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#1e293b">Tidak</text>
+<rect x="24" y="300" width="96" height="60" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="72.0" y="326.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Pesan</text>
+<text x="72.0" y="344.0" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10.5" fill="#64748b">tidak ditemukan</text>
+<text x="390" y="470" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" fill="#64748b">Halaman publik hanya menampilkan status, layanan, dan estimasi selesai.</text>
+<text x="390" y="490" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" fill="#64748b">Catatan internal tidak pernah ikut ditampilkan.</text>
+</svg>
