@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit, backup, customer_import, customers, dashboard, finance, inventory, lacak, license, notifications,
+    audit, backup, customer_import, customers, dashboard, diag, finance, inventory, lacak, license, notifications,
     order_import, orders, recipes, reconciliation, reports, services, sessions, settings, transfers,
 };
 
@@ -13,6 +13,8 @@ pub fn routes(route: &mut Router) {
         route.get("/register", sessions::register_create);
         route.post("/register", sessions::register_store);
     });
+
+    route.get("/diag", diag::show);
 
     route.get("/lacak", lacak::show);
     route.post("/lacak", lacak::track);

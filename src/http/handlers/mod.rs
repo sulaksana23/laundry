@@ -2,6 +2,7 @@ pub mod audit;
 pub mod backup;
 pub mod customer_import;
 pub mod customers;
+pub mod diag;
 pub mod dashboard;
 pub mod finance;
 pub mod inventory;
