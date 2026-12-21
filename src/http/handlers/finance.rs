@@ -4,7 +4,8 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
 
-use crate::models::{CashClosing, Expense, PaymentMethod, User};
+use crate::actions::time::local_date;
+use crate::models::{CashClosing, Expense, Payment, PaymentMethod, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -39,15 +40,36 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .await?;
 
     let closings = CashClosing::query()
-        .filter(CashClosing::branch_id.eq(user.branch_id))
+        .filter(CashClosing::branch_id.eq(user.branch_id.clone()))
         .order_by(CashClosing::closing_date.desc())
         .limit(30)
         .get()
         .await?;
 
+    // Perkiraan kas hari ini: pembayaran tunai dikurangi pengeluaran tunai pada tanggal lokal cabang.
+    let today = crate::actions::time::today_local();
+    let payments = Payment::query()
+        .filter(Payment::branch_id.eq(user.branch_id.clone()))
+        .get()
+        .await?;
+
+    let cash_in: i64 = payments
+        .iter()
+        .filter(|payment| payment.method == PaymentMethod::Cash && local_date(payment.received_at) == today)
+        .map(|payment| payment.amount)
+        .sum();
+
+    let cash_out: i64 = expenses
+        .iter()
+        .filter(|expense| expense.method == PaymentMethod::Cash && expense.incurred_at == today)
+        .map(|expense| expense.amount)
+        .sum();
+
+    let expected_cash = cash_in - cash_out;
+
     Ok(inertia::render(
         "Finance/Index",
-        props! { expenses, closings },
+        props! { expenses, closings, expected_cash, cash_in, cash_out, today => today.to_string() },
     ))
 }
 
@@ -83,16 +105,60 @@ pub async fn close_cash(
         laravel::validation::invalid!(counted_amount => "Kas terhitung tidak boleh negatif.");
     }
 
-    create!(CashClosing {
-        id: laravel::str::uuid(),
-        branch_id: user.branch_id.clone(),
-        closing_date: input.closing_date,
-        expected_amount: 0,
-        counted_amount: input.counted_amount,
-        note: input.note,
-        closed_by: Some(user.id.clone()),
-    })
-    .await?;
+    // Hitung perkiraan kas untuk tanggal tutup: pembayaran tunai − pengeluaran tunai.
+    let payments = Payment::query()
+        .filter(Payment::branch_id.eq(user.branch_id.clone()))
+        .get()
+        .await?;
+
+    let cash_in: i64 = payments
+        .iter()
+        .filter(|payment| payment.method == PaymentMethod::Cash && local_date(payment.received_at) == input.closing_date)
+        .map(|payment| payment.amount)
+        .sum();
+
+    let expenses = Expense::query()
+        .filter(Expense::branch_id.eq(user.branch_id.clone()))
+        .get()
+        .await?;
+
+    let cash_out: i64 = expenses
+        .iter()
+        .filter(|expense| expense.method == PaymentMethod::Cash && expense.incurred_at == input.closing_date)
+        .map(|expense| expense.amount)
+        .sum();
+
+    let expected_amount = cash_in - cash_out;
+
+    let existing = CashClosing::query()
+        .filter(CashClosing::branch_id.eq(user.branch_id.clone()))
+        .filter(CashClosing::closing_date.eq(input.closing_date))
+        .first()
+        .await?;
+
+    match existing {
+        Some(mut closing) => {
+            laravel::model::update!(closing {
+                expected_amount,
+                counted_amount: input.counted_amount,
+                note: input.note.clone(),
+                closed_by: Some(user.id.clone()),
+            })
+            .await?;
+        }
+        None => {
+            create!(CashClosing {
+                id: laravel::str::uuid(),
+                branch_id: user.branch_id.clone(),
+                closing_date: input.closing_date,
+                expected_amount,
+                counted_amount: input.counted_amount,
+                note: input.note,
+                closed_by: Some(user.id.clone()),
+            })
+            .await?;
+        }
+    }
 
     inertia::flash("toast", "Tutup kasir tercatat.")?;
 

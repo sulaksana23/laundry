@@ -51,23 +51,23 @@ export default function AuditIndex({ events, filters }: Props) {
                         <table className="w-full text-[12px]">
                             <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                 <tr>
-                                    <th className="px-3 py-1.5 font-medium">Waktu</th>
-                                    <th className="px-3 py-1.5 font-medium">Aksi</th>
-                                    <th className="px-3 py-1.5 font-medium">Entitas</th>
-                                    <th className="px-3 py-1.5 font-medium">ID</th>
-                                    <th className="px-3 py-1.5 font-medium">Detail</th>
+                                    <th className="px-2.5 py-1 font-medium">Waktu</th>
+                                    <th className="px-2.5 py-1 font-medium">Aksi</th>
+                                    <th className="px-2.5 py-1 font-medium">Entitas</th>
+                                    <th className="px-2.5 py-1 font-medium">ID</th>
+                                    <th className="px-2.5 py-1 font-medium">Detail</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {events.data.map((event) => (
                                     <tr key={event.id} className="border-t border-border hover:bg-surface-hover">
-                                        <td className="px-3 py-1.5 whitespace-nowrap text-muted">
+                                        <td className="px-2.5 py-1 whitespace-nowrap text-muted">
                                             {formatDateTime(event.created_at)}
                                         </td>
-                                        <td className="px-3 py-1.5 font-medium">{event.action}</td>
-                                        <td className="px-3 py-1.5">{event.entity_type}</td>
-                                        <td className="px-3 py-1.5 text-muted">{event.entity_id}</td>
-                                        <td className="px-3 py-1.5 text-muted">
+                                        <td className="px-2.5 py-1 font-medium">{event.action}</td>
+                                        <td className="px-2.5 py-1">{event.entity_type}</td>
+                                        <td className="px-2.5 py-1 text-muted">{event.entity_id}</td>
+                                        <td className="px-2.5 py-1 text-muted">
                                             {Object.keys(event.metadata ?? {}).length > 0
                                                 ? JSON.stringify(event.metadata)
                                                 : '—'}

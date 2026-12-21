@@ -34,21 +34,21 @@ export default function TransfersIndex({ branches, transfers, current_branch }: 
                         <table className="w-full text-[12px]">
                             <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                 <tr>
-                                    <th className="px-3 py-1.5 font-medium">Pesanan</th>
-                                    <th className="px-3 py-1.5 font-medium">Dari</th>
-                                    <th className="px-3 py-1.5 font-medium">Ke</th>
-                                    <th className="px-3 py-1.5 font-medium">Catatan</th>
-                                    <th className="px-3 py-1.5 font-medium">Waktu</th>
+                                    <th className="px-2.5 py-1 font-medium">Pesanan</th>
+                                    <th className="px-2.5 py-1 font-medium">Dari</th>
+                                    <th className="px-2.5 py-1 font-medium">Ke</th>
+                                    <th className="px-2.5 py-1 font-medium">Catatan</th>
+                                    <th className="px-2.5 py-1 font-medium">Waktu</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {transfers.map((transfer) => (
                                     <tr key={transfer.id} className="border-t border-border hover:bg-surface-hover">
-                                        <td className="px-3 py-1.5">{transfer.order_id}</td>
-                                        <td className="px-3 py-1.5 text-muted">{branchName(transfer.from_branch_id)}</td>
-                                        <td className="px-3 py-1.5">{branchName(transfer.to_branch_id)}</td>
-                                        <td className="px-3 py-1.5 text-muted">{transfer.note || '—'}</td>
-                                        <td className="px-3 py-1.5 whitespace-nowrap text-muted">
+                                        <td className="px-2.5 py-1">{transfer.order_id}</td>
+                                        <td className="px-2.5 py-1 text-muted">{branchName(transfer.from_branch_id)}</td>
+                                        <td className="px-2.5 py-1">{branchName(transfer.to_branch_id)}</td>
+                                        <td className="px-2.5 py-1 text-muted">{transfer.note || '—'}</td>
+                                        <td className="px-2.5 py-1 whitespace-nowrap text-muted">
                                             {formatDateTime(transfer.created_at)}
                                         </td>
                                     </tr>

@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::{Customer, User};
+use crate::models::{Customer, Order, OrderStatus, User};
 
 #[laravel::query]
 #[derive(serde::Serialize)]
@@ -43,6 +43,42 @@ pub async fn index(
     Ok(inertia::render(
         "Customers/Index",
         props! { customers, filters },
+    ))
+}
+
+/// Detail pelanggan: profil + riwayat pesanan + ringkasan nilai transaksi.
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    customer: Customer,
+) -> laravel::Result<Page> {
+    if customer.branch_id != user.branch_id {
+        laravel::abort!(404);
+    }
+
+    let orders = Order::query()
+        .filter(Order::branch_id.eq(user.branch_id.clone()))
+        .filter(Order::customer_id.eq(customer.id))
+        .order_by(Order::received_at.desc())
+        .get()
+        .await?;
+
+    let total_orders = orders.len();
+    let total_spent: i64 = orders
+        .iter()
+        .filter(|order| order.status != OrderStatus::Cancelled)
+        .map(|order| order.amount)
+        .sum();
+    let last_order_at = orders.first().map(|order| order.received_at.to_string());
+
+    Ok(inertia::render(
+        "Customers/Show",
+        props! {
+            customer,
+            orders,
+            total_orders,
+            total_spent,
+            last_order_at,
+        },
     ))
 }
 

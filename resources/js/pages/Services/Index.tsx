@@ -21,30 +21,30 @@ export default function ServicesIndex({ services }: Props) {
                             <table className="w-full text-[12px]">
                                 <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                     <tr>
-                                        <th className="px-3 py-1.5 font-medium">Nama</th>
-                                        <th className="px-3 py-1.5 font-medium">Satuan</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Harga</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Durasi</th>
-                                        <th className="px-3 py-1.5 font-medium">Status</th>
+                                        <th className="px-2.5 py-1 font-medium">Nama</th>
+                                        <th className="px-2.5 py-1 font-medium">Satuan</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Harga</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Durasi</th>
+                                        <th className="px-2.5 py-1 font-medium">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {services.map((service) => (
                                         <tr key={service.id} className="border-t border-border hover:bg-surface-hover">
-                                            <td className="px-3 py-1.5">
+                                            <td className="px-2.5 py-1">
                                                 <p className="font-medium">{service.name}</p>
                                                 {service.description && (
                                                     <p className="text-[11px] text-muted">{service.description}</p>
                                                 )}
                                             </td>
-                                            <td className="px-3 py-1.5">{service.unit}</td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
+                                            <td className="px-2.5 py-1">{service.unit}</td>
+                                            <td className="px-2.5 py-1 text-right tabular-nums">
                                                 {formatRupiah(service.price_per_unit)}
                                             </td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
+                                            <td className="px-2.5 py-1 text-right tabular-nums">
                                                 {Math.round(service.duration_minutes / 60)} jam
                                             </td>
-                                            <td className="px-3 py-1.5">
+                                            <td className="px-2.5 py-1">
                                                 <span className={service.is_active ? 'text-success' : 'text-muted'}>
                                                     {service.is_active ? 'Aktif' : 'Nonaktif'}
                                                 </span>

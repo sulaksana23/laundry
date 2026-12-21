@@ -46,26 +46,26 @@ export default function ReconciliationIndex({ rows, imports }: Props) {
                             <table className="w-full text-[12px]">
                                 <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                     <tr>
-                                        <th className="px-3 py-1.5 font-medium">Tanggal</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Nominal</th>
-                                        <th className="px-3 py-1.5 font-medium">Metode</th>
-                                        <th className="px-3 py-1.5 font-medium">Referensi</th>
-                                        <th className="px-3 py-1.5 font-medium">Status</th>
-                                        <th className="px-3 py-1.5 font-medium">Aksi</th>
+                                        <th className="px-2.5 py-1 font-medium">Tanggal</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Nominal</th>
+                                        <th className="px-2.5 py-1 font-medium">Metode</th>
+                                        <th className="px-2.5 py-1 font-medium">Referensi</th>
+                                        <th className="px-2.5 py-1 font-medium">Status</th>
+                                        <th className="px-2.5 py-1 font-medium">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {rows.map((row) => (
                                         <tr key={row.id} className="border-t border-border hover:bg-surface-hover">
-                                            <td className="px-3 py-1.5 whitespace-nowrap text-muted">
+                                            <td className="px-2.5 py-1 whitespace-nowrap text-muted">
                                                 {formatDateTime(row.transaction_at)}
                                             </td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
+                                            <td className="px-2.5 py-1 text-right tabular-nums">
                                                 {formatRupiah(row.amount)}
                                             </td>
-                                            <td className="px-3 py-1.5">{row.method}</td>
-                                            <td className="px-3 py-1.5 text-muted">{row.reference || '—'}</td>
-                                            <td className="px-3 py-1.5">
+                                            <td className="px-2.5 py-1">{row.method}</td>
+                                            <td className="px-2.5 py-1 text-muted">{row.reference || '—'}</td>
+                                            <td className="px-2.5 py-1">
                                                 <span
                                                     className={
                                                         row.status === 'matched'
@@ -78,7 +78,7 @@ export default function ReconciliationIndex({ rows, imports }: Props) {
                                                     {statusLabels[row.status] ?? row.status}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-1.5">
+                                            <td className="px-2.5 py-1">
                                                 {row.status === 'pending' && (
                                                     <div className="flex gap-1">
                                                         <Button
@@ -134,7 +134,7 @@ export default function ReconciliationIndex({ rows, imports }: Props) {
                         ) : (
                             <ul className="divide-y divide-border text-[12px]">
                                 {imports.map((item) => (
-                                    <li key={item.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                                    <li key={item.id} className="flex items-center justify-between gap-2 px-2.5 py-1">
                                         <span className="truncate">{item.file_name}</span>
                                         <span className="whitespace-nowrap text-muted">{item.row_count} baris</span>
                                     </li>

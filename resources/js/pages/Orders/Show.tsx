@@ -98,7 +98,7 @@ export default function OrderShow({ order, history, payments }: Props) {
                         ) : (
                             <ul className="divide-y divide-border text-[12px]">
                                 {history.map((entry) => (
-                                    <li key={entry.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                                    <li key={entry.id} className="flex items-center justify-between gap-2 px-2.5 py-1">
                                         <span>
                                             {entry.previous_status
                                                 ? `${orderStatusLabels[entry.previous_status]} → `
@@ -170,7 +170,7 @@ export default function OrderShow({ order, history, payments }: Props) {
                         ) : (
                             <ul className="divide-y divide-border text-[12px]">
                                 {payments.map((payment) => (
-                                    <li key={payment.id} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                                    <li key={payment.id} className="flex items-center justify-between gap-2 px-2.5 py-1">
                                         <span className="tabular-nums">{formatRupiah(payment.amount)}</span>
                                         <span className="text-muted">
                                             {payment.method} · {formatDateTime(payment.received_at)}

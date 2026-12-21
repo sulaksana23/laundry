@@ -17,6 +17,10 @@ use crate::models::{
 pub struct OrderFilters {
     pub search: Option<String>,
     pub status: Option<OrderStatus>,
+    /// Filter jatuh tempo: `today` atau `overdue`, dihitung dari tanggal lokal cabang.
+    pub due: Option<String>,
+    /// Filter pembayaran: `unpaid` atau `paid`.
+    pub payment: Option<String>,
 }
 
 #[laravel::input]
@@ -89,16 +93,51 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<OrderFilters>,
 ) -> laravel::Result<Page> {
-    let search = filters.search.as_deref().map(|term| Order::id.contains(term));
+    let today = crate::actions::time::today_local();
 
-    let orders = Order::query()
+    let mut query = Order::query()
         .filter(Order::branch_id.eq(user.branch_id.clone()))
-        .filter(search)
-        .filter(filters.status.map(|status| Order::status.eq(status)))
-        .order_by(Order::received_at.desc())
-        .paginate(20)
-        .await?
-        .appends(&filters);
+        .filter(filters.search.as_deref().map(|term| Order::id.contains(term)))
+        .filter(filters.status.map(|status| Order::status.eq(status)));
+
+    match filters.due.as_deref() {
+        Some("today") => {
+            query = query
+                .filter(Order::status.ne(OrderStatus::Completed))
+                .filter(Order::status.ne(OrderStatus::Cancelled))
+                .filter(Order::due_at.eq(today));
+        }
+        Some("overdue") => {
+            query = query
+                .filter(Order::status.ne(OrderStatus::Completed))
+                .filter(Order::status.ne(OrderStatus::Cancelled))
+                .filter(Order::due_at.lt(today));
+        }
+        _ => {}
+    }
+
+    // Filter pembayaran memakai ekspresi kolom: paid_amount < amount atau >= amount.
+    let orders = match filters.payment.as_deref() {
+        Some("unpaid") => query
+            .filter(Order::status.ne(OrderStatus::Cancelled))
+            .filter(Order::paid_amount.lt(Order::amount))
+            .order_by(Order::received_at.desc())
+            .paginate(20)
+            .await?
+            .appends(&filters),
+        Some("paid") => query
+            .filter(Order::status.ne(OrderStatus::Cancelled))
+            .filter(Order::paid_amount.ge(Order::amount))
+            .order_by(Order::received_at.desc())
+            .paginate(20)
+            .await?
+            .appends(&filters),
+        _ => query
+            .order_by(Order::received_at.desc())
+            .paginate(20)
+            .await?
+            .appends(&filters),
+    };
 
     Ok(inertia::render("Orders/Index", props! { orders, filters }))
 }

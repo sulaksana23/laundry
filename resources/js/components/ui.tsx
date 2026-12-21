@@ -99,7 +99,7 @@ export function Spinner({ className }: { className?: string }) {
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const buttonBase =
-    'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-7 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 
 const buttonStyles: Record<Variant, string> = {
     primary: 'bg-accent text-accent-foreground hover:brightness-95',
@@ -138,7 +138,7 @@ export function ButtonLink({
 }
 
 export const inputClass =
-    'block h-8 w-full rounded-md border border-border bg-surface px-2.5 text-[13px] text-foreground placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none';
+    'block h-7 w-full rounded-md border border-border bg-surface px-2 text-[12px] text-foreground placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none';
 
 export function Field({
     label,
@@ -157,13 +157,13 @@ export function Field({
 }) {
     return (
         <div className={className}>
-            <label htmlFor={name} className="mb-1 block text-[11px] font-medium text-muted">
+            <label htmlFor={name} className="mb-0.5 block text-[10px] font-medium text-muted">
                 {label}
             </label>
             {children}
-            {hint && !error && <p className="mt-1 text-[11px] text-muted">{hint}</p>}
+            {hint && !error && <p className="mt-0.5 text-[10px] text-muted">{hint}</p>}
             {error && (
-                <p className="mt-1 text-[11px] text-danger" role="alert">
+                <p className="mt-0.5 text-[10px] text-danger" role="alert">
                     {error}
                 </p>
             )}
@@ -185,10 +185,10 @@ export function CardHeader({
     actions?: ReactNode;
 }) {
     return (
-        <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-1.5">
             <div>
-                <h2 className="text-[13px] font-semibold">{title}</h2>
-                {description && <p className="text-[11px] text-muted">{description}</p>}
+                <h2 className="text-[12px] font-semibold">{title}</h2>
+                {description && <p className="text-[10px] text-muted">{description}</p>}
             </div>
             {actions}
         </div>
@@ -208,7 +208,7 @@ export function PageHeader({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h1 className="text-base font-semibold tracking-tight">{title}</h1>
-                {description && <p className="text-[12px] text-muted">{description}</p>}
+                {description && <p className="text-[11px] text-muted">{description}</p>}
             </div>
             {actions}
         </div>
@@ -217,9 +217,9 @@ export function PageHeader({
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
     return (
-        <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
-            <p className="text-[13px] font-medium">{title}</p>
-            {description && <p className="text-[12px] text-muted">{description}</p>}
+        <div className="flex flex-col items-center gap-1 px-3 py-6 text-center">
+            <p className="text-[12px] font-medium">{title}</p>
+            {description && <p className="text-[11px] text-muted">{description}</p>}
         </div>
     );
 }
@@ -228,14 +228,14 @@ export function Pagination({ links }: { links?: Array<{ url: string | null; labe
     if (!links || links.length <= 3) return null;
 
     return (
-        <nav className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-2" aria-label="Navigasi halaman">
+        <nav className="flex flex-wrap items-center gap-1 border-t border-border px-2.5 py-1.5" aria-label="Navigasi halaman">
             {links.map((link, index) =>
                 link.url ? (
                     <Link
                         key={index}
                         href={link.url}
                         className={cn(
-                            'inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-border px-2 text-[12px]',
+                            'inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-border px-1.5 text-[11px]',
                             link.active ? 'bg-accent text-accent-foreground' : 'text-muted hover:bg-surface-hover',
                         )}
                         dangerouslySetInnerHTML={{ __html: link.label }}
@@ -243,7 +243,7 @@ export function Pagination({ links }: { links?: Array<{ url: string | null; labe
                 ) : (
                     <span
                         key={index}
-                        className="inline-flex h-7 min-w-7 items-center justify-center px-2 text-[12px] text-muted opacity-50"
+                        className="inline-flex h-6 min-w-6 items-center justify-center px-1.5 text-[11px] text-muted opacity-50"
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                 ),

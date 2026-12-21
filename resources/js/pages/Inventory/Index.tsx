@@ -29,11 +29,11 @@ export default function InventoryIndex({ items, movements }: Props) {
                             <table className="w-full text-[12px]">
                                 <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                     <tr>
-                                        <th className="px-3 py-1.5 font-medium">Nama</th>
-                                        <th className="px-3 py-1.5 font-medium">Kategori</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Stok</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Minimum</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Harga satuan</th>
+                                        <th className="px-2.5 py-1 font-medium">Nama</th>
+                                        <th className="px-2.5 py-1 font-medium">Kategori</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Stok</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Minimum</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Harga satuan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -41,17 +41,17 @@ export default function InventoryIndex({ items, movements }: Props) {
                                         const low = Number(item.quantity) <= Number(item.min_quantity);
                                         return (
                                             <tr key={item.id} className="border-t border-border hover:bg-surface-hover">
-                                                <td className="px-3 py-1.5 font-medium">{item.name}</td>
-                                                <td className="px-3 py-1.5 text-muted">{item.category}</td>
+                                                <td className="px-2.5 py-1 font-medium">{item.name}</td>
+                                                <td className="px-2.5 py-1 text-muted">{item.category}</td>
                                                 <td
-                                                    className={`px-3 py-1.5 text-right tabular-nums ${low ? 'text-warning' : ''}`}
+                                                    className={`px-2.5 py-1 text-right tabular-nums ${low ? 'text-warning' : ''}`}
                                                 >
                                                     {item.quantity} {item.unit}
                                                 </td>
-                                                <td className="px-3 py-1.5 text-right tabular-nums">
+                                                <td className="px-2.5 py-1 text-right tabular-nums">
                                                     {item.min_quantity} {item.unit}
                                                 </td>
-                                                <td className="px-3 py-1.5 text-right tabular-nums">
+                                                <td className="px-2.5 py-1 text-right tabular-nums">
                                                     {formatRupiah(item.unit_price)}
                                                 </td>
                                             </tr>
@@ -129,21 +129,21 @@ export default function InventoryIndex({ items, movements }: Props) {
                         <table className="w-full text-[12px]">
                             <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                 <tr>
-                                    <th className="px-3 py-1.5 font-medium">Jenis</th>
-                                    <th className="px-3 py-1.5 text-right font-medium">Selisih</th>
-                                    <th className="px-3 py-1.5 font-medium">Catatan</th>
-                                    <th className="px-3 py-1.5 font-medium">Waktu</th>
+                                    <th className="px-2.5 py-1 font-medium">Jenis</th>
+                                    <th className="px-2.5 py-1 text-right font-medium">Selisih</th>
+                                    <th className="px-2.5 py-1 font-medium">Catatan</th>
+                                    <th className="px-2.5 py-1 font-medium">Waktu</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {movements.map((movement) => (
                                     <tr key={movement.id} className="border-t border-border">
-                                        <td className="px-3 py-1.5">
+                                        <td className="px-2.5 py-1">
                                             {movementLabels[movement.movement_type] ?? movement.movement_type}
                                         </td>
-                                        <td className="px-3 py-1.5 text-right tabular-nums">{movement.quantity_delta}</td>
-                                        <td className="px-3 py-1.5 text-muted">{movement.note}</td>
-                                        <td className="px-3 py-1.5 text-muted">{formatDateTime(movement.created_at)}</td>
+                                        <td className="px-2.5 py-1 text-right tabular-nums">{movement.quantity_delta}</td>
+                                        <td className="px-2.5 py-1 text-muted">{movement.note}</td>
+                                        <td className="px-2.5 py-1 text-muted">{formatDateTime(movement.created_at)}</td>
                                     </tr>
                                 ))}
                             </tbody>

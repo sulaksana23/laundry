@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { Icon } from '@/components/icons';
 import { Button, Card, CardHeader, formatRupiah, inputClass } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -81,6 +82,13 @@ export default function ReportsIndex({
                     <Button type="submit" variant="secondary">
                         Terapkan
                     </Button>
+                    <a
+                        href={`/reports/export?from=${fromDate}&to=${toDate}`}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-[12px] font-medium hover:bg-surface-hover"
+                    >
+                        <Icon name="download" className="size-3.5" />
+                        Ekspor CSV
+                    </a>
                 </form>
             </Card>
 

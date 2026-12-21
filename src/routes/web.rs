@@ -22,6 +22,9 @@ pub fn routes(route: &mut Router) {
 
         route.get("/", dashboard::show);
 
+        // Pencarian global (JSON): maksimal 5 pesanan dan 5 pelanggan per cabang.
+        route.get("/api/search", orders::search);
+
         route.get("/orders/import", order_import::index);
         route.post("/orders/import", order_import::store);
         route.get("/orders/export", order_import::export);
@@ -41,6 +44,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/customers", customers::index);
         route.post("/customers", customers::store);
+        route.get("/customers/{customer}", customers::show);
 
         route.get("/services", services::index);
         route.post("/services", services::store);
@@ -59,6 +63,7 @@ pub fn routes(route: &mut Router) {
         route.post("/finance/cash-closing", finance::close_cash);
 
         route.get("/reports", reports::index);
+        route.get("/reports/export", reports::export);
 
         route.get("/orders/{order}/notifications", notifications::index);
         route.post("/orders/{order}/notifications", notifications::store);
@@ -82,5 +87,8 @@ pub fn routes(route: &mut Router) {
         route.get("/settings", settings::index);
         route.post("/settings/profile", settings::update_profile);
         route.post("/settings/staff", settings::store_staff);
+        route.post("/settings/staff/{staff}", settings::update_staff);
+        route.post("/settings/branch", settings::switch_branch);
+        route.post("/settings/branch-access", settings::grant_branch_access);
     });
 }

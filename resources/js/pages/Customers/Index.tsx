@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Button, Card, CardHeader, EmptyState, Field, Pagination, formatDate, inputClass } from '@/components/ui';
@@ -42,17 +42,24 @@ export default function CustomersIndex({ customers, filters }: Props) {
                             <table className="w-full text-[12px]">
                                 <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                     <tr>
-                                        <th className="px-3 py-1.5 font-medium">Nama</th>
-                                        <th className="px-3 py-1.5 font-medium">Telepon</th>
-                                        <th className="px-3 py-1.5 font-medium">Terdaftar</th>
+                                        <th className="px-2.5 py-1 font-medium">Nama</th>
+                                        <th className="px-2.5 py-1 font-medium">Telepon</th>
+                                        <th className="px-2.5 py-1 font-medium">Terdaftar</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {customers.data.map((customer) => (
                                         <tr key={customer.id} className="border-t border-border hover:bg-surface-hover">
-                                            <td className="px-3 py-1.5">{customer.name}</td>
-                                            <td className="px-3 py-1.5 tabular-nums">{customer.phone}</td>
-                                            <td className="px-3 py-1.5 text-muted">{formatDate(customer.created_at)}</td>
+                                            <td className="px-2.5 py-1">
+                                                <Link
+                                                    href={`/customers/${customer.id}`}
+                                                    className="text-accent hover:underline"
+                                                >
+                                                    {customer.name}
+                                                </Link>
+                                            </td>
+                                            <td className="px-2.5 py-1 tabular-nums">{customer.phone}</td>
+                                            <td className="px-2.5 py-1 text-muted">{formatDate(customer.created_at)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

@@ -1,5 +1,6 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 
+import { Icon } from '@/components/icons';
 import { Button, Card, CardHeader, Field, inputClass } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import type { User } from '@/types';
@@ -13,9 +14,12 @@ type Branch = {
     address: string | null;
 };
 
+type BranchOption = { id: string; name: string; active: boolean };
+
 type Props = {
     branch: Branch | null;
     staff: User[];
+    branches: BranchOption[];
 };
 
 const roleLabels: Record<string, string> = {
@@ -24,9 +28,32 @@ const roleLabels: Record<string, string> = {
     operator: 'Operator',
 };
 
-export default function SettingsIndex({ branch, staff }: Props) {
+export default function SettingsIndex({ branch, staff, branches }: Props) {
     return (
-        <AppLayout title="Pengaturan" description="Profil usaha dan staf">
+        <AppLayout title="Pengaturan" description="Profil usaha, cabang, dan staf">
+            {branches.length > 1 && (
+                <Card className="mb-3">
+                    <CardHeader title="Cabang aktif" description="Pindah cabang yang boleh diakses akun ini" />
+                    <div className="flex flex-wrap gap-1.5 p-2.5">
+                        {branches.map((option) => (
+                            <button
+                                key={option.id}
+                                type="button"
+                                onClick={() => router.post('/settings/branch', { branch_id: option.id })}
+                                className={
+                                    option.active
+                                        ? 'inline-flex h-7 items-center gap-1 rounded-md bg-accent px-2 text-[12px] font-medium text-accent-foreground'
+                                        : 'inline-flex h-7 items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-[12px] hover:bg-surface-hover'
+                                }
+                            >
+                                <Icon name="transfer" className="size-3.5" />
+                                {option.name}
+                            </button>
+                        ))}
+                    </div>
+                </Card>
+            )}
+
             <div className="grid gap-3 md:grid-cols-2">
                 <Card>
                     <CardHeader title="Profil usaha" />
@@ -84,22 +111,39 @@ export default function SettingsIndex({ branch, staff }: Props) {
                         <table className="w-full text-[12px]">
                             <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                 <tr>
-                                    <th className="px-3 py-1.5 font-medium">Nama</th>
-                                    <th className="px-3 py-1.5 font-medium">Email</th>
-                                    <th className="px-3 py-1.5 font-medium">Peran</th>
-                                    <th className="px-3 py-1.5 font-medium">Status</th>
+                                    <th className="px-2.5 py-1 font-medium">Nama</th>
+                                    <th className="px-2.5 py-1 font-medium">Email</th>
+                                    <th className="px-2.5 py-1 font-medium">Peran</th>
+                                    <th className="px-2.5 py-1 font-medium">Status</th>
+                                    <th className="px-2.5 py-1 font-medium">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {staff.map((member) => (
                                     <tr key={member.id} className="border-t border-border">
-                                        <td className="px-3 py-1.5">{member.full_name}</td>
-                                        <td className="px-3 py-1.5 text-muted">{member.email}</td>
-                                        <td className="px-3 py-1.5">{roleLabels[member.role] ?? member.role}</td>
-                                        <td className="px-3 py-1.5">
+                                        <td className="px-2.5 py-1">{member.full_name}</td>
+                                        <td className="px-2.5 py-1 text-muted">{member.email}</td>
+                                        <td className="px-2.5 py-1">{roleLabels[member.role] ?? member.role}</td>
+                                        <td className="px-2.5 py-1">
                                             <span className={member.is_active ? 'text-success' : 'text-muted'}>
                                                 {member.is_active ? 'Aktif' : 'Nonaktif'}
                                             </span>
+                                        </td>
+                                        <td className="px-2.5 py-1">
+                                            <div className="flex gap-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(`/settings/staff/${member.id}`, {
+                                                            role: member.role,
+                                                            is_active: !member.is_active,
+                                                        })
+                                                    }
+                                                    className="inline-flex h-6 items-center rounded-md border border-border px-1.5 text-[11px] hover:bg-surface-hover"
+                                                >
+                                                    {member.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

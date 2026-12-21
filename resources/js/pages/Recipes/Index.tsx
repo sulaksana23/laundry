@@ -45,21 +45,21 @@ export default function RecipesIndex({ recipes, services, items }: Props) {
                             <table className="w-full text-[12px]">
                                 <thead className="bg-surface-raised text-left text-[11px] text-muted">
                                     <tr>
-                                        <th className="px-3 py-1.5 font-medium">Layanan</th>
-                                        <th className="px-3 py-1.5 font-medium">Bahan</th>
-                                        <th className="px-3 py-1.5 font-medium">Tahap</th>
-                                        <th className="px-3 py-1.5 text-right font-medium">Per satuan</th>
+                                        <th className="px-2.5 py-1 font-medium">Layanan</th>
+                                        <th className="px-2.5 py-1 font-medium">Bahan</th>
+                                        <th className="px-2.5 py-1 font-medium">Tahap</th>
+                                        <th className="px-2.5 py-1 text-right font-medium">Per satuan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {recipes.map((recipe) => (
                                         <tr key={recipe.id} className="border-t border-border hover:bg-surface-hover">
-                                            <td className="px-3 py-1.5">{serviceName(recipe.service_id)}</td>
-                                            <td className="px-3 py-1.5">{itemName(recipe.item_id)}</td>
-                                            <td className="px-3 py-1.5">
+                                            <td className="px-2.5 py-1">{serviceName(recipe.service_id)}</td>
+                                            <td className="px-2.5 py-1">{itemName(recipe.item_id)}</td>
+                                            <td className="px-2.5 py-1">
                                                 {statusLabels[recipe.consume_at_status] ?? recipe.consume_at_status}
                                             </td>
-                                            <td className="px-3 py-1.5 text-right tabular-nums">
+                                            <td className="px-2.5 py-1 text-right tabular-nums">
                                                 {recipe.quantity_per_service_unit}
                                             </td>
                                         </tr>
