@@ -30,13 +30,17 @@ COPY --from=builder /app/target/release/laundry-rust /usr/local/bin/laundry-rust
 COPY --from=assets /app/public ./public
 COPY --from=builder /app/resources ./resources
 COPY --from=builder /app/database ./database
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENV SERVER_HOST=0.0.0.0
 ENV SERVER_PORT=80
 ENV APP_ENV=production
 ENV APP_DEBUG=false
 ENV LOG_CHANNEL=stderr
+ENV RUN_MIGRATIONS=true
 
 EXPOSE 80
 
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["laundry-rust", "serve"]
