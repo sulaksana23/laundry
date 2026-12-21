@@ -1,8 +1,9 @@
 use laravel::db::AnyTransaction;
 
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .create("laundry_branches", |table| {
+    if !tx.schema().has_table("laundry_branches").await? {
+        tx.schema()
+            .create("laundry_branches", |table| {
             table.string("id").primary();
             table.string("name");
             table.string("timezone").default("Asia/Makassar");
@@ -10,11 +11,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("email").nullable();
             table.text("address").nullable();
             table.timestamp("created_at").use_current();
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_users", |table| {
+    if !tx.schema().has_table("laundry_users").await? {
+        tx.schema()
+            .create("laundry_users", |table| {
             table.string("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("full_name");
@@ -26,20 +29,24 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
             table.index(["branch_id"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_user_branch_access", |table| {
+    if !tx.schema().has_table("laundry_user_branch_access").await? {
+        tx.schema()
+            .create("laundry_user_branch_access", |table| {
             table.string("user_id").references("laundry_users").cascade_on_delete();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.timestamp("created_at").use_current();
             table.primary(["user_id", "branch_id"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_customers", |table| {
+    if !tx.schema().has_table("laundry_customers").await? {
+        tx.schema()
+            .create("laundry_customers", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches");
             table.string("name");
@@ -47,11 +54,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
             table.unique(["branch_id", "phone"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_services", |table| {
+    if !tx.schema().has_table("laundry_services").await? {
+        tx.schema()
+            .create("laundry_services", |table| {
             table.string("id").primary();
             table.string("branch_id").references("laundry_branches");
             table.string("name");
@@ -63,11 +72,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
             table.unique(["branch_id", "name"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_orders", |table| {
+    if !tx.schema().has_table("laundry_orders").await? {
+        tx.schema()
+            .create("laundry_orders", |table| {
             table.string("id").primary();
             table.string("branch_id").references("laundry_branches");
             table.uuid("customer_id").references("laundry_customers");
@@ -90,11 +101,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.index(["branch_id", "received_at"]);
             table.index(["branch_id", "status", "due_at"]);
             table.index(["branch_id", "customer_id"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_order_status_history", |table| {
+    if !tx.schema().has_table("laundry_order_status_history").await? {
+        tx.schema()
+            .create("laundry_order_status_history", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches");
             table.string("order_id").references("laundry_orders");
@@ -102,11 +115,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("next_status");
             table.string("actor_id");
             table.timestamp("changed_at").use_current();
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_payments", |table| {
+    if !tx.schema().has_table("laundry_payments").await? {
+        tx.schema()
+            .create("laundry_payments", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("order_id").references("laundry_orders").cascade_on_delete();
@@ -116,11 +131,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("received_at").use_current();
             table.index(["branch_id", "received_at"]);
             table.index(["branch_id", "order_id"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_order_refunds", |table| {
+    if !tx.schema().has_table("laundry_order_refunds").await? {
+        tx.schema()
+            .create("laundry_order_refunds", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("order_id").references("laundry_orders").cascade_on_delete();
@@ -130,11 +147,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.string("actor_id");
             table.timestamp("created_at").use_current();
             table.index(["branch_id", "created_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_expenses", |table| {
+    if !tx.schema().has_table("laundry_expenses").await? {
+        tx.schema()
+            .create("laundry_expenses", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.text("description");
@@ -144,11 +163,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.date("incurred_at");
             table.timestamp("created_at").use_current();
             table.index(["branch_id", "incurred_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_inventory_items", |table| {
+    if !tx.schema().has_table("laundry_inventory_items").await? {
+        tx.schema()
+            .create("laundry_inventory_items", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("name");
@@ -161,11 +182,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
             table.unique(["branch_id", "name"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_inventory_movements", |table| {
+    if !tx.schema().has_table("laundry_inventory_movements").await? {
+        tx.schema()
+            .create("laundry_inventory_movements", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.uuid("item_id").references("laundry_inventory_items").cascade_on_delete();
@@ -178,11 +201,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.index(["branch_id", "created_at"]);
             table.index(["branch_id", "item_id", "created_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_service_inventory_recipes", |table| {
+    if !tx.schema().has_table("laundry_service_inventory_recipes").await? {
+        tx.schema()
+            .create("laundry_service_inventory_recipes", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("service_id");
@@ -194,11 +219,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("updated_at").use_current();
             table.unique(["branch_id", "service_id", "item_id", "consume_at_status"]);
             table.index(["branch_id", "service_id", "consume_at_status"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_cash_closings", |table| {
+    if !tx.schema().has_table("laundry_cash_closings").await? {
+        tx.schema()
+            .create("laundry_cash_closings", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.date("closing_date");
@@ -209,11 +236,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
             table.unique(["branch_id", "closing_date"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_licenses", |table| {
+    if !tx.schema().has_table("laundry_licenses").await? {
+        tx.schema()
+            .create("laundry_licenses", |table| {
             table.uuid("id").primary();
             table.string("branch_id").unique().references("laundry_branches").cascade_on_delete();
             table.text("license_key");
@@ -223,11 +252,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.date("expires_at").nullable();
             table.timestamp("created_at").use_current();
             table.timestamp("updated_at").use_current();
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_audit_events", |table| {
+    if !tx.schema().has_table("laundry_audit_events").await? {
+        tx.schema()
+            .create("laundry_audit_events", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("actor_id");
@@ -238,20 +269,24 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.index(["branch_id", "created_at"]);
             table.index(["branch_id", "entity_type", "entity_id", "created_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_rate_limits", |table| {
+    if !tx.schema().has_table("laundry_rate_limits").await? {
+        tx.schema()
+            .create("laundry_rate_limits", |table| {
             table.string("key_hash").primary();
             table.small_integer("attempts");
             table.timestamp("window_started_at");
             table.timestamp("updated_at").use_current();
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_reconciliation_imports", |table| {
+    if !tx.schema().has_table("laundry_reconciliation_imports").await? {
+        tx.schema()
+            .create("laundry_reconciliation_imports", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("file_hash");
@@ -260,11 +295,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.integer("row_count");
             table.timestamp("created_at").use_current();
             table.unique(["branch_id", "file_hash"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_reconciliation_rows", |table| {
+    if !tx.schema().has_table("laundry_reconciliation_rows").await? {
+        tx.schema()
+            .create("laundry_reconciliation_rows", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.uuid("import_id").references("laundry_reconciliation_imports").cascade_on_delete();
@@ -279,11 +316,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.unique(["import_id", "line_number"]);
             table.index(["branch_id", "status", "transaction_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_order_transfers", |table| {
+    if !tx.schema().has_table("laundry_order_transfers").await? {
+        tx.schema()
+            .create("laundry_order_transfers", |table| {
             table.uuid("id").primary();
             table.string("order_id");
             table.string("from_branch_id").references("laundry_branches").cascade_on_delete();
@@ -293,11 +332,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.index(["to_branch_id", "created_at"]);
             table.index(["order_id", "created_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_order_notifications", |table| {
+    if !tx.schema().has_table("laundry_order_notifications").await? {
+        tx.schema()
+            .create("laundry_order_notifications", |table| {
             table.uuid("id").primary();
             table.string("branch_id").references("laundry_branches").cascade_on_delete();
             table.string("order_id");
@@ -311,15 +352,18 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.timestamp("created_at").use_current();
             table.index(["branch_id", "created_at"]);
             table.index(["order_id", "created_at"]);
-        })
-        .await?;
+            })
+            .await?;
+    }
 
-    tx.schema()
-        .create("laundry_demo_seed_runs", |table| {
+    if !tx.schema().has_table("laundry_demo_seed_runs").await? {
+        tx.schema()
+            .create("laundry_demo_seed_runs", |table| {
             table.string("branch_id").primary().references("laundry_branches").cascade_on_delete();
             table.timestamp("seeded_at").use_current();
-        })
-        .await?;
+            })
+            .await?;
+    }
 
     Ok(())
 }
