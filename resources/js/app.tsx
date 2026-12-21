@@ -1,0 +1,7 @@
+import '../css/app.css';
+import { createInertiaApp } from '@inertiajs/react';
+
+void createInertiaApp({
+    serverHead: true,
+    progress: { color: '#c5f36b' },
+});

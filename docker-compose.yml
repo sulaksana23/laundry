@@ -1,0 +1,21 @@
+name: laundry-rust
+
+services:
+    postgres:
+        image: postgres:17-alpine
+        container_name: laundry-rust-postgres
+        environment:
+            POSTGRES_USER: laundry
+            POSTGRES_PASSWORD: secret
+            POSTGRES_DB: laundry
+        ports:
+            - '5432:5432'
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U laundry']
+            interval: 5s
+            retries: 10
+
+volumes:
+    pgdata:

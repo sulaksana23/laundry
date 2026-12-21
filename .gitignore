@@ -1,15 +1,17 @@
-node_modules/
-.next/
-out/
-build/
-coverage/
-.vercel/
+# Rust
+/target
+
+# Node and Vite
+/node_modules
+/.vite
+
+# Vite build output and dev server hot file
+/public/build
+/public/hot
+
+# Local environment
 .env
-.env.*
-!.env.example
-*.log
-.DS_Store
-pnpm-debug.log*
-yarn-debug.log*
-npm-debug.log*
-*.tsbuildinfo
+/.cargo/config.local.toml
+
+# Local logs
+/.logs

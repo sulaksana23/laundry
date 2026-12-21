@@ -1,0 +1,1 @@
+// Aturan validasi khusus aplikasi.
